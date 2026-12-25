@@ -1,0 +1,26 @@
+{
+  "name": "DOIT - AI Personal Execution Agent",
+  "short_name": "DOIT",
+  "description": "Stop managing tasks. Start getting them done. AI-powered personal execution agent built with Sarvam AI.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#6B6E82",
+  "theme_color": "#6B6E82",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

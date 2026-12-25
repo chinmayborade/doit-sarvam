@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --doit-yellow: #f8e074;
+  --doit-periwinkle: #c8d6fa;
+  --doit-charcoal: #464854;
+  --doit-glass: rgba(114, 118, 138, 0.34);
+  --doit-glass-deep: rgba(66, 69, 86, 0.56);
+  --doit-border: rgba(255, 255, 255, 0.18);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  overscroll-behavior-y: none;
+  touch-action: manipulation;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: #f6f7fb;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  background-color: #6b6e82;
+  background-image:
+    radial-gradient(ellipse 65% 58% at 6% 96%, rgba(208, 168, 102, 0.86) 0%, rgba(186, 152, 98, 0.38) 38%, transparent 72%),
+    radial-gradient(ellipse 60% 50% at 92% 8%, rgba(132, 138, 164, 0.55) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 45% at 50% 45%, rgba(124, 126, 146, 0.45) 0%, transparent 70%),
+    linear-gradient(135deg, #74778c 0%, #686b80 48%, #7b7c8c 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+.glass-panel {
+  background: var(--doit-glass);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--doit-border);
+  box-shadow:
+    0 18px 42px rgba(31, 33, 46, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.glass-inner {
+  background: var(--doit-glass-deep);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
