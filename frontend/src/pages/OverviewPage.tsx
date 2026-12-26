@@ -8,7 +8,6 @@ import {
   ArrowRight,
   Check,
   Play,
-  Sparkles,
   X,
   CheckCircle2,
   Clock,
@@ -281,13 +280,7 @@ export const OverviewPage: React.FC = () => {
         >
           {arrangeBar}
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#F8E074]" />
-              <h2 className="text-base font-semibold text-white">DOIT Assistant</h2>
-            </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-200 bg-emerald-400/15 border border-emerald-300/25 px-2.5 py-0.5 rounded-full">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" /> Online
-            </span>
+            <h2 className="text-base font-semibold text-white">DOIT Assistant</h2>
           </div>
 
           <div className="flex items-start gap-3">

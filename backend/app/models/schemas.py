@@ -186,6 +186,10 @@ class FocusExpertAskRequest(BaseModel):
     history: list[dict[str, str]] = Field(default_factory=list)
     language: str = "hinglish"
     coach_persona: CoachPersona = "hinglish_buddy"
+    planned_minutes: int = 25
+    elapsed_minutes: int = 0
+    session_status: str = "ready"
+    next_task_title: str = ""
 
 
 class FocusExpertAskResponse(BaseModel):
@@ -194,6 +198,32 @@ class FocusExpertAskResponse(BaseModel):
     runtime: str = "sarvam-managed-agent"
     session_id: Optional[str] = None
     follow_up_questions: list[str] = Field(default_factory=list)
+
+
+class FocusCelebrateRequest(BaseModel):
+    task_title: str = Field(..., min_length=1, max_length=200)
+    actual_minutes: int = Field(..., ge=0, le=600)
+    planned_minutes: int = Field(default=25, gt=0, le=600)
+    next_task_title: str = ""
+    remaining_tasks_count: int = 0
+    language: str = "hinglish"
+    coach_persona: CoachPersona = "hinglish_buddy"
+    include_audio: bool = True
+
+
+class FocusCelebrateResponse(BaseModel):
+    message: str
+    actual_minutes: int
+    planned_minutes: int
+    audio_base64: Optional[str] = None
+    content_type: str = "audio/wav"
+
+
+class FocusVoiceConfigResponse(BaseModel):
+    pipecat_ready: bool
+    pipeline: str = "pipecat+sarvam"
+    ws_path: str = "/api/focus/voice/ws"
+    sample_rate: int = 16000
 
 
 class FocusResourcesRequest(BaseModel):

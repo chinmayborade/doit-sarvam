@@ -7,7 +7,7 @@ from app.core.config import Settings, get_settings
 from app.models.schemas import DraftPlan
 from app.services.prompts import DOIT_SYSTEM_PROMPT, PLAN_GENERATION_PROMPT
 
-# Live-verified female bulbul:v4-flash persona IDs (from sarvamai/skills text-to-speech v4.3)
+# Live-verified bulbul:v4-flash persona IDs across all 11 Sarvam TTS/STT Indic languages + Hinglish
 # Short names like "anushka" or "shubh" return 400 on bulbul:v4-flash.
 V4_PERSONA_BY_LANGUAGE: dict[str, tuple[str, str]] = {
     "en-in": ("en-IN", "aparna_en_companion"),
@@ -16,29 +16,47 @@ V4_PERSONA_BY_LANGUAGE: dict[str, tuple[str, str]] = {
     "codemix": ("hi-IN", "simran_enhi_customer"),
     "hi-in": ("hi-IN", "aparna_hi_customer"),
     "mr-in": ("mr-IN", "ishita_mr_conversational"),
+    "bn-in": ("bn-IN", "roopa_bn_conversational"),
+    "gu-in": ("gu-IN", "bhavik_gu_conversation"),
+    "kn-in": ("kn-IN", "chaitra_kn_conversation"),
+    "ml-in": ("ml-IN", "aparna_hi_customer"),
+    "od-in": ("od-IN", "aparna_hi_customer"),
+    "pa-in": ("pa-IN", "anand_pa_conversation"),
+    "ta-in": ("ta-IN", "gokul_ta_narration"),
+    "te-in": ("te-IN", "kavitha_te_conversation"),
 }
 
-# 3 Female DOIT Coach Personas mapped to live-verified bulbul:v4-flash speakers
+# 3 DOIT Coach Personas mapped to live-verified bulbul:v4-flash speakers (fallback to V4_PERSONA_BY_LANGUAGE)
 COACH_PERSONA_SPEAKERS: dict[str, dict[str, tuple[str, str]]] = {
     "hinglish_buddy": {
+        **V4_PERSONA_BY_LANGUAGE,
         "en-in": ("en-IN", "simran_en_customer"),
         "hinglish": ("hi-IN", "simran_enhi_customer"),
         "hi-in": ("hi-IN", "aparna_hi_customer"),
-        "mr-in": ("mr-IN", "ishita_mr_conversational"),
     },
     "calm_companion": {
+        **V4_PERSONA_BY_LANGUAGE,
         "en-in": ("en-IN", "aparna_en_companion"),
         "hinglish": ("hi-IN", "aparna_hi_customer"),
         "hi-in": ("hi-IN", "aparna_hi_customer"),
-        "mr-in": ("mr-IN", "ishita_mr_conversational"),
     },
     "strict_coach": {
+        **V4_PERSONA_BY_LANGUAGE,
         "en-in": ("en-IN", "simran_en_sales"),
         "hinglish": ("hi-IN", "simran_hi_recovery"),
         "hi-in": ("hi-IN", "simran_hi_recovery"),
-        "mr-in": ("mr-IN", "ishita_mr_conversational"),
     },
 }
+
+
+def resolve_v4_voice(
+    language_code: str = "hinglish",
+    coach_persona: str = "hinglish_buddy",
+) -> tuple[str, str]:
+    """Return (tts_language_code, bulbul_v4_persona_speaker) for the requested language & coach persona."""
+    key = (language_code or "hinglish").strip().lower()
+    persona_map = COACH_PERSONA_SPEAKERS.get(coach_persona, V4_PERSONA_BY_LANGUAGE)
+    return persona_map.get(key) or V4_PERSONA_BY_LANGUAGE.get(key) or ("hi-IN", "simran_enhi_customer")
 
 
 class SarvamServiceError(Exception):

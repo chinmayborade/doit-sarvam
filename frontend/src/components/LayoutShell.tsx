@@ -15,8 +15,11 @@ import {
   Check,
   Bot,
   X,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useReminders } from '../hooks/useDoitData';
 
@@ -31,6 +34,7 @@ const navItems = [
 
 export const LayoutShell: React.FC = () => {
   const { displayName, signOut, isDemoMode } = useAuth();
+  const { theme, toggleTheme } = usePreferences();
   const { isInstalled, isIOS, promptInstall } = usePWAInstall();
   const { data: reminders = [] } = useReminders();
   const navigate = useNavigate();
@@ -157,8 +161,35 @@ export const LayoutShell: React.FC = () => {
               />
             </form>
 
-            {/* Right Controls: Mobile-Only PWA Install, Bell, User Avatar */}
+            {/* Right Controls: Theme Toggle, Mobile-Only PWA Install, Bell, User Avatar */}
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+              {/* Calm Light / Dark Mode Pill Toggle */}
+              <button
+                type="button"
+                onClick={toggleTheme}
+                title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                className="glass-pill rounded-full p-1 flex items-center gap-1 cursor-pointer"
+              >
+                <span
+                  className={`w-7 h-7 rounded-full flex items-center justify-center transition ${
+                    theme === 'dark'
+                      ? 'bg-white text-[#2F313E] shadow-sm'
+                      : 'text-white/65'
+                  }`}
+                >
+                  <Moon className="w-3.5 h-3.5" />
+                </span>
+                <span
+                  className={`w-7 h-7 rounded-full flex items-center justify-center transition ${
+                    theme === 'light'
+                      ? 'bg-[#2F313E] text-[#F8E074] shadow-sm'
+                      : 'text-white/65'
+                  }`}
+                >
+                  <Sun className="w-3.5 h-3.5" />
+                </span>
+              </button>
+
               {!isInstalled && (
                 <button
                   type="button"

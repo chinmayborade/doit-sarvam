@@ -170,6 +170,10 @@ export const doitApi = {
     task_title: string;
     task_description?: string;
     plan_goal?: string;
+    planned_minutes?: number;
+    elapsed_minutes?: number;
+    session_status?: string;
+    next_task_title?: string;
     question: string;
     history?: Array<{ role: string; content: string }>;
     language?: string;
@@ -193,6 +197,32 @@ export const doitApi = {
       videos: Array<{ title: string; url: string; source: string; snippet: string }>;
       related_topics: string[];
     }>('/api/focus/expert/resources', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getFocusVoiceConfig: () =>
+    apiFetch<{ pipecat_ready: boolean; pipeline: string; sample_rate: number }>(
+      '/api/focus/voice/config'
+    ),
+
+  celebrateFocusTask: (payload: {
+    task_title: string;
+    planned_minutes: number;
+    actual_minutes: number;
+    next_task_title?: string;
+    remaining_tasks_count?: number;
+    language?: string;
+    coach_persona?: string;
+    include_audio?: boolean;
+  }) =>
+    apiFetch<{
+      message: string;
+      actual_minutes: number;
+      planned_minutes: number;
+      audio_base64?: string | null;
+      content_type: string;
+    }>('/api/focus/expert/celebrate', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

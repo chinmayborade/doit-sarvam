@@ -41,9 +41,23 @@ def test_voice_transcribe_rejects_empty_audio():
 def test_bulbul_v4_personas_are_valid_voice_language_style_ids():
     from app.services.sarvam_client import V4_PERSONA_BY_LANGUAGE
 
-    for key in ("en-in", "hinglish", "hi-in", "mr-in"):
+    expected = (
+        "en-in",
+        "hinglish",
+        "hi-in",
+        "mr-in",
+        "bn-in",
+        "gu-in",
+        "kn-in",
+        "ml-in",
+        "od-in",
+        "pa-in",
+        "ta-in",
+        "te-in",
+    )
+    for key in expected:
         lang_code, speaker = V4_PERSONA_BY_LANGUAGE[key]
-        assert lang_code in ("en-IN", "hi-IN", "mr-IN")
+        assert lang_code.endswith("-IN")
         # bulbul:v4-flash rejects short names; persona IDs always have 3 underscore-separated tokens
         assert len(speaker.split("_")) == 3
     assert V4_PERSONA_BY_LANGUAGE["hinglish"] == ("hi-IN", "simran_enhi_customer")

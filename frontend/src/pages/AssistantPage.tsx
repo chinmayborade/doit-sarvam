@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { FileText, Mic, MicOff, Paperclip, Send, Sparkles, Volume2, VolumeX, Wrench, X } from 'lucide-react';
+import { FileText, Mic, MicOff, Paperclip, Send, Volume2, VolumeX, Wrench, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { LANGUAGE_OPTIONS, usePreferences } from '../context/PreferencesContext';
+import { LANGUAGE_OPTIONS, usePreferences, type SupportedLanguage } from '../context/PreferencesContext';
 import { doitApi } from '../lib/doitApi';
 import { useDoitMutations } from '../hooks/useDoitData';
 import { useVoice } from '../hooks/useVoice';
@@ -250,16 +250,11 @@ export const AssistantPage: React.FC = () => {
     <div className="glass-panel rounded-[28px] p-4 sm:p-6 flex flex-col h-[calc(100dvh-160px)] sm:h-[calc(100dvh-145px)] min-h-[500px]">
       {/* Header with Language Switcher & Voice Stop */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[#2F313E] border border-white/25 flex items-center justify-center text-[#F8E074]">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-lg sm:text-xl font-bold text-white">DOIT Execution Agent</h1>
-            <p className="text-xs text-white/65">
-              Sarvam 105B · Saaras v4 · Bulbul v4 Flash
-            </p>
-          </div>
+        <div>
+          <h1 className="text-lg sm:text-xl font-bold text-white">DOIT Execution Agent</h1>
+          <p className="text-xs text-white/65">
+            Sarvam 105B · Saaras v4 · Bulbul v4 Flash
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -272,22 +267,18 @@ export const AssistantPage: React.FC = () => {
               <VolumeX className="w-3.5 h-3.5" /> Stop Audio
             </button>
           )}
-          <div className="glass-pill rounded-full p-1 flex items-center gap-1">
+          <select
+            value={language}
+            onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
+            aria-label="Select language"
+            className="bg-[#343644] text-white text-xs font-semibold rounded-full px-3.5 py-2 border border-white/15 focus:outline-none cursor-pointer"
+          >
             {LANGUAGE_OPTIONS.map((opt) => (
-              <button
-                key={opt.code}
-                type="button"
-                onClick={() => setLanguage(opt.code)}
-                className={`text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer ${
-                  language === opt.code
-                    ? 'bg-white text-[#2F313E] shadow-sm'
-                    : 'text-white/75 hover:text-white'
-                }`}
-              >
-                {opt.short}
-              </button>
+              <option key={opt.code} value={opt.code}>
+                {opt.label}
+              </option>
             ))}
-          </div>
+          </select>
         </div>
       </div>
 

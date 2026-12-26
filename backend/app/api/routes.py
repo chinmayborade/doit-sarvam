@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, WebSocket, status
 from fastapi.responses import StreamingResponse
 
 from app.core.auth import AuthenticatedUser, get_current_user
@@ -12,12 +12,15 @@ from app.models.schemas import (
     DailyProgressResponse,
     DocumentPlanResponse,
     DraftPlan,
+    FocusCelebrateRequest,
+    FocusCelebrateResponse,
     FocusExpertAskRequest,
     FocusExpertAskResponse,
     FocusFinishRequest,
     FocusResourcesRequest,
     FocusResourcesResponse,
     FocusStartRequest,
+    FocusVoiceConfigResponse,
     HealthResponse,
     PrismBlockerTriageRequest,
     PrismBlockerTriageResponse,
@@ -32,6 +35,7 @@ from app.models.schemas import (
 )
 from app.services.managed_agent_service import get_managed_agent_service
 from app.services.orchestrator import AgentOrchestrator
+from app.services.pipecat_voice import run_pipecat_focus_voice_session
 from app.services.sarvam_client import SarvamClient, SarvamServiceError
 from app.services.web_search import search_learning_resources
 
@@ -418,9 +422,14 @@ async def ask_focus_expert(
     client = SarvamClient(settings)
     context_line = f"Parent goal: {body.plan_goal}." if body.plan_goal else ""
     desc_line = f"Task details: {body.task_description}." if body.task_description else ""
+    timer_line = (
+        f"Live focus context: user={user.name}, status={body.session_status}, "
+        f"elapsed={body.elapsed_minutes}m / planned={body.planned_minutes}m"
+        + (f", next_task='{body.next_task_title}'." if body.next_task_title else ".")
+    )
     system_prompt = (
         f"You are a dedicated, expert female tutor and execution mentor spawned specifically for the user's "
-        f"active focus task: '{body.task_title}'. {desc_line} {context_line}\n"
+        f"active focus task: '{body.task_title}'. {desc_line} {context_line} {timer_line}\n"
         f"Rules:\n"
         f"1. Act immediately as a subject-matter expert on this exact topic — give clear, practical explanations, "
         f"concrete examples, or step-by-step hints so the user never needs to leave Focus Mode.\n"
@@ -465,6 +474,107 @@ async def get_focus_resources(
         query = f"{query} {body.plan_goal.strip()[:45]}"
     data = await search_learning_resources(query)
     return FocusResourcesResponse(**data)
+
+
+@router.get("/focus/voice/config", response_model=FocusVoiceConfigResponse)
+async def get_focus_voice_config(
+    settings: Settings = Depends(get_settings),
+) -> FocusVoiceConfigResponse:
+    return FocusVoiceConfigResponse(pipecat_ready=settings.is_sarvam_configured)
+
+
+@router.websocket("/focus/voice/ws")
+async def focus_pipecat_voice_ws(
+    websocket: WebSocket,
+    user_id: str = Query(default="guest"),
+    user_name: str = Query(default="Builder"),
+    task_title: str = Query(default=""),
+    plan_goal: str = Query(default=""),
+    planned_minutes: int = Query(default=25),
+    elapsed_minutes: int = Query(default=0),
+    next_task: str = Query(default=""),
+    language: str = Query(default="hinglish"),
+    coach_persona: str = Query(default="hinglish_buddy"),
+) -> None:
+    """Real-time Pipecat + Sarvam AI (Saaras v4 + 105B + Bulbul v4) browser voice agent."""
+    settings = get_settings()
+    await run_pipecat_focus_voice_session(
+        websocket=websocket,
+        settings=settings,
+        context={
+            "user_id": user_id,
+            "user_name": user_name,
+            "task_title": task_title,
+            "plan_goal": plan_goal,
+            "planned_minutes": planned_minutes,
+            "elapsed_minutes": elapsed_minutes,
+            "next_task": next_task,
+            "language": language,
+            "coach_persona": coach_persona,
+        },
+    )
+
+
+@router.post("/focus/expert/celebrate", response_model=FocusCelebrateResponse)
+async def celebrate_completed_focus_task(
+    body: FocusCelebrateRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> FocusCelebrateResponse:
+    """
+    Generate a warm female-persona spoken congratulation when the user finishes a task
+    in Focus Mode, citing exact focused minutes and gently suggesting the next step.
+    """
+    client = SarvamClient(settings)
+    next_hint = (
+        f"Next pending task is '{body.next_task_title}' ({body.remaining_tasks_count} left)."
+        if body.next_task_title
+        else "All tasks for now are completed!"
+    )
+    prompt = (
+        f"You are DOIT's warm female execution coach. Congratulate {user.name} in 1–2 short, natural "
+        f"sentences (under 35 words) for completing '{body.task_title}' after focusing for "
+        f"{body.actual_minutes} minutes (planned {body.planned_minutes} minutes). {next_hint} "
+        f"Speak in {body.language} using female first-person grammar. No markdown or emojis."
+    )
+    try:
+        comp = await client.chat_completion(
+            messages=[
+                {"role": "system", "content": prompt},
+                {"role": "user", "content": "Task completed!"},
+            ],
+            temperature=0.5,
+            max_tokens=160,
+            reasoning_effort=None,
+            model="sarvam-105b-conversations",
+        )
+        message = (comp["choices"][0]["message"].get("content") or "").strip()
+    except Exception:
+        message = (
+            f"Awesome job, {user.name}! You stayed focused for {body.actual_minutes} minutes "
+            f"and completed {body.task_title}."
+        )
+
+    audio_b64: Optional[str] = None
+    if body.include_audio and settings.is_sarvam_configured and message:
+        try:
+            tts = await client.synthesize_speech(
+                text=message,
+                language_code=body.language,
+                coach_persona=body.coach_persona,
+            )
+            audios = tts.get("audios") or []
+            if audios:
+                audio_b64 = audios[0]
+        except Exception:
+            audio_b64 = None
+
+    return FocusCelebrateResponse(
+        message=message,
+        actual_minutes=body.actual_minutes,
+        planned_minutes=body.planned_minutes,
+        audio_base64=audio_b64,
+    )
 
 
 @router.post("/focus/{session_id}/finish")

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, Volume2, Sparkles, Check, LogOut } from 'lucide-react';
+import { Globe, Volume2, Sparkles, Check, LogOut, Moon, Sun, MousePointerClick } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   COACH_PERSONA_OPTIONS,
@@ -17,6 +17,10 @@ export const SettingsPage: React.FC = () => {
     setCoachPersona,
     voiceAutoPlay,
     setVoiceAutoPlay,
+    theme,
+    setTheme,
+    clickSound,
+    setClickSound,
   } = usePreferences();
 
   return (
@@ -24,8 +28,60 @@ export const SettingsPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-white">Settings</h1>
         <p className="text-sm text-white/65 mt-1">
-          Personalize your Sarvam AI Coach Persona, language, and voice settings.
+          Personalize your theme, sound feedback, Coach Persona, and language.
         </p>
+      </div>
+
+      {/* Appearance: Light / Dark Mode */}
+      <div className="glass-inner rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          {theme === 'dark' ? (
+            <Moon className="w-5 h-5 text-[#C8D6FA] shrink-0" />
+          ) : (
+            <Sun className="w-5 h-5 text-[#F8E074] shrink-0" />
+          )}
+          <div>
+            <p className="text-sm font-semibold text-white">Appearance</p>
+            <p className="text-xs text-white/60">Switch between calm Dark and Light glass themes</p>
+          </div>
+        </div>
+        <div className="glass-pill rounded-full p-1 flex items-center gap-1 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setTheme('dark')}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+              theme === 'dark' ? 'bg-white text-[#2F313E] shadow-sm' : 'text-white/75'
+            }`}
+          >
+            <Moon className="w-3.5 h-3.5" /> Dark
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme('light')}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+              theme === 'light' ? 'bg-[#2F313E] text-[#F8E074] shadow-sm' : 'text-white/75'
+            }`}
+          >
+            <Sun className="w-3.5 h-3.5" /> Light
+          </button>
+        </div>
+      </div>
+
+      {/* Calm Click Sound */}
+      <div className="glass-inner rounded-2xl p-4 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <MousePointerClick className="w-5 h-5 text-[#F8E074] shrink-0" />
+          <div>
+            <p className="text-sm font-semibold text-white">Calm Click Sound</p>
+            <p className="text-xs text-white/60">Soft tactile sound when tapping buttons and controls</p>
+          </div>
+        </div>
+        <input
+          type="checkbox"
+          checked={clickSound}
+          onChange={(e) => setClickSound(e.target.checked)}
+          className="w-5 h-5 accent-[#F8E074] cursor-pointer"
+        />
       </div>
 
       {/* 3 Female Bulbul v4 Flash Coach Personas */}

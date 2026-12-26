@@ -6,13 +6,13 @@ import { usePreferences } from '../context/PreferencesContext';
 import { doitApi } from '../lib/doitApi';
 import { useActiveFocus, useDoitMutations, usePlans, useTasks } from '../hooks/useDoitData';
 import { useVoice } from '../hooks/useVoice';
-import { FocusExpertPanel } from '../components/FocusExpertPanel';
+import { FocusExpertPanel, type FocusCelebration } from '../components/FocusExpertPanel';
 import type { PrismBlockerTriage } from '../types/doit';
 
 export const FocusPage: React.FC = () => {
   const navigate = useNavigate();
   const { isDemoMode } = useAuth();
-  const { language } = usePreferences();
+  const { language, coachPersona } = usePreferences();
   const [searchParams] = useSearchParams();
   const { data: tasks = [] } = useTasks();
   const { data: plans = [] } = usePlans();
@@ -35,6 +35,8 @@ export const FocusPage: React.FC = () => {
   const [blockerNote, setBlockerNote] = useState('');
   const [triaging, setTriaging] = useState(false);
   const [triageResult, setTriageResult] = useState<PrismBlockerTriage | null>(null);
+  const [celebration, setCelebration] = useState<FocusCelebration | null>(null);
+  const [isCelebrating, setIsCelebrating] = useState(false);
 
   const activeTask = useMemo(() => {
     const id = activeSession?.task_id || selectedTaskId || queryTaskId || unfinishedTasks[0]?.id;
@@ -53,6 +55,23 @@ export const FocusPage: React.FC = () => {
   }, [activeSession, paused]);
 
   const plannedMinutes = activeSession?.planned_minutes ?? activeTask?.estimated_minutes ?? 25;
+  const elapsedMinutes = useMemo(() => {
+    if (!activeSession) return 0;
+    const startedMs = new Date(activeSession.started_at).getTime();
+    return Math.max(0, Math.floor((nowMs - startedMs) / 60000));
+  }, [activeSession, nowMs]);
+
+  const sessionStatus: 'ready' | 'running' | 'paused' = !activeSession
+    ? 'ready'
+    : paused
+      ? 'paused'
+      : 'running';
+
+  const nextTask = useMemo(() => {
+    if (!activeTask) return null;
+    return unfinishedTasks.find((t) => t.id !== activeTask.id) ?? null;
+  }, [activeTask, unfinishedTasks]);
+
   const secondsLeft = useMemo(() => {
     if (!activeSession) return plannedMinutes * 60;
     const startedMs = new Date(activeSession.started_at).getTime();
@@ -66,6 +85,7 @@ export const FocusPage: React.FC = () => {
   const handleStart = async () => {
     if (!activeTask) return;
     setPaused(false);
+    setCelebration(null);
     setNowMs(Date.now());
     await startFocus.mutateAsync({
       task_id: activeTask.id,
@@ -74,11 +94,58 @@ export const FocusPage: React.FC = () => {
   };
 
   const handleComplete = async () => {
-    if (!activeSession) return;
-    await finishFocus.mutateAsync({
+    if (!activeSession || !activeTask) return;
+    const completedTitle = activeTask.title;
+    const completedPlanned = plannedMinutes;
+    const fallbackActual = Math.max(1, elapsedMinutes);
+    const remainingCount = Math.max(0, unfinishedTasks.length - 1);
+    const upcomingTitle = nextTask?.title ?? '';
+
+    const finished = await finishFocus.mutateAsync({
       sessionId: activeSession.id,
       markTaskCompleted: true,
     });
+    const actualMinutes = Math.max(1, finished?.actual_minutes || fallbackActual);
+
+    setIsCelebrating(true);
+    try {
+      if (isDemoMode) {
+        setCelebration({
+          taskTitle: completedTitle,
+          message: `Awesome job! You focused for ${actualMinutes} minutes and finished "${completedTitle}".`,
+          actualMinutes,
+          plannedMinutes: completedPlanned,
+        });
+      } else {
+        const res = await doitApi.celebrateFocusTask({
+          task_title: completedTitle,
+          planned_minutes: completedPlanned,
+          actual_minutes: actualMinutes,
+          next_task_title: upcomingTitle,
+          remaining_tasks_count: remainingCount,
+          language,
+          coach_persona: coachPersona,
+          include_audio: true,
+        });
+        setCelebration({
+          taskTitle: completedTitle,
+          message: res.message,
+          actualMinutes: res.actual_minutes,
+          plannedMinutes: res.planned_minutes,
+          audioBase64: res.audio_base64,
+          contentType: res.content_type,
+        });
+      }
+    } catch {
+      setCelebration({
+        taskTitle: completedTitle,
+        message: `Great work! You stayed focused for ${actualMinutes} minutes and completed "${completedTitle}".`,
+        actualMinutes,
+        plannedMinutes: completedPlanned,
+      });
+    } finally {
+      setIsCelebrating(false);
+    }
   };
 
   // Voice command control: say "start" / "shuru" / "chalo" to begin, or "pause" / "stop" to pause
@@ -150,9 +217,11 @@ export const FocusPage: React.FC = () => {
     navigate(`/assistant?replan=${encodeURIComponent(prompt)}`);
   };
 
+  const showSidePanel = Boolean(activeTask || celebration || isCelebrating);
+
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-      <div className={`${activeTask ? 'xl:col-span-7' : 'xl:col-span-12'} glass-panel rounded-[28px] p-6 sm:p-10 flex flex-col items-center justify-center text-center min-h-[540px] gap-6`}>
+      <div className={`${showSidePanel ? 'xl:col-span-7' : 'xl:col-span-12'} glass-panel rounded-[28px] p-6 sm:p-10 flex flex-col items-center justify-center text-center min-h-[540px] gap-6`}>
       <span className="text-xs font-semibold uppercase tracking-widest px-3.5 py-1.5 rounded-full bg-[#F8E074]/20 text-[#F8E074]">
         Focus Mode · Persistent Single-Task Timer
       </span>
@@ -364,10 +433,20 @@ export const FocusPage: React.FC = () => {
       )}
       </div>
 
-      {/* Dynamically Spawned Task-Expert Mini-Agent & Web Resource Finder */}
-      {activeTask && (
+      {/* Dynamically Spawned Task-Expert Voice Agent & Web Resource Finder */}
+      {showSidePanel && (
         <div className="xl:col-span-5">
-          <FocusExpertPanel task={activeTask} planGoal={activePlanGoal} />
+          <FocusExpertPanel
+            task={activeTask}
+            planGoal={activePlanGoal}
+            plannedMinutes={plannedMinutes}
+            elapsedMinutes={elapsedMinutes}
+            sessionStatus={sessionStatus}
+            nextTaskTitle={nextTask?.title ?? ''}
+            celebration={celebration}
+            isCelebrating={isCelebrating}
+            onDismissCelebration={() => setCelebration(null)}
+          />
         </div>
       )}
     </div>

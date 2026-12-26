@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     sarvam_stt_model: str = "saaras:v4"
     sarvam_tts_model: str = "bulbul:v4-flash"
     sarvam_managed_agent_id: str = ""
+    sarvam_voice_org_id: str = ""
+    sarvam_voice_workspace_id: str = ""
+    sarvam_voice_app_id: str = ""
 
     # Supabase
     supabase_url: str = ""
@@ -34,6 +37,15 @@ class Settings(BaseSettings):
     @property
     def is_sarvam_configured(self) -> bool:
         return bool(self.sarvam_api_key and not self.sarvam_api_key.startswith("your_"))
+
+    @property
+    def is_samvaad_configured(self) -> bool:
+        return bool(
+            self.is_sarvam_configured
+            and self.sarvam_voice_org_id
+            and self.sarvam_voice_workspace_id
+            and self.sarvam_voice_app_id
+        )
 
     @property
     def is_supabase_configured(self) -> bool:
