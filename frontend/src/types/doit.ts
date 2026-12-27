@@ -1,5 +1,6 @@
 export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'blocked' | 'cancelled';
 export type TaskPriority = 'low' | 'medium' | 'high';
+export type HorizonType = 'hours' | 'days' | 'weeks' | 'months';
 export type BlockerCategory =
   | 'lack_of_time'
   | 'task_complexity'
@@ -17,6 +18,8 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   estimated_minutes: number;
+  milestone_label?: string;
+  scheduled_date?: string | null;
   scheduled_start?: string | null;
   deadline?: string | null;
   sort_order?: number;
@@ -30,12 +33,16 @@ export interface DraftTaskItem {
   estimated_minutes: number;
   priority: TaskPriority;
   sort_order: number;
+  milestone_label?: string;
+  scheduled_date?: string | null;
 }
 
 export interface DraftPlan {
   title: string;
   goal: string;
   available_minutes: number;
+  horizon_type?: HorizonType;
+  duration_label?: string;
   tasks: DraftTaskItem[];
   conflict_note?: string | null;
   is_replan?: boolean;
@@ -47,6 +54,8 @@ export interface TaskPlan {
   title: string;
   goal: string;
   available_minutes: number;
+  horizon_type?: HorizonType;
+  duration_label?: string;
   status: string;
   created_at: string;
   tasks: Task[];

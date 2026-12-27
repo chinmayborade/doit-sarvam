@@ -368,7 +368,7 @@ async def get_active_focus(
 
 @router.get("/focus/sessions")
 async def list_focus_sessions(
-    limit: int = Query(default=50, ge=1, le=200),
+    limit: int = Query(default=120, ge=1, le=500),
     user: AuthenticatedUser = Depends(get_current_user),
     repo: DoitRepository = Depends(get_repo),
 ) -> list[dict]:

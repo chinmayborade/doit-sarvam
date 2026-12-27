@@ -32,9 +32,11 @@ import {
   useTasks,
 } from '../hooks/useDoitData';
 import { ProductivityDetailModal } from '../components/ProductivityDetailModal';
+import { FocusHeatmapWidget } from '../components/FocusHeatmapWidget';
+import { FocusHeatmapModal } from '../components/FocusHeatmapModal';
 import type { TaskPriority } from '../types/doit';
 
-type WidgetId = 'assistant' | 'schedule' | 'current_plan' | 'productivity' | 'momentum';
+type WidgetId = 'assistant' | 'schedule' | 'current_plan' | 'productivity' | 'momentum' | 'heatmap';
 
 const DEFAULT_WIDGET_ORDER: WidgetId[] = [
   'assistant',
@@ -42,6 +44,7 @@ const DEFAULT_WIDGET_ORDER: WidgetId[] = [
   'current_plan',
   'productivity',
   'momentum',
+  'heatmap',
 ];
 
 const WIDGET_COL_SPAN: Record<WidgetId, string> = {
@@ -50,9 +53,10 @@ const WIDGET_COL_SPAN: Record<WidgetId, string> = {
   current_plan: 'lg:col-span-4 xl:col-span-4',
   productivity: 'lg:col-span-5 xl:col-span-5',
   momentum: 'lg:col-span-3 xl:col-span-3',
+  heatmap: 'lg:col-span-12 xl:col-span-12',
 };
 
-const LAYOUT_STORAGE_KEY = 'doit_overview_layout_v1';
+const LAYOUT_STORAGE_KEY = 'doit_overview_layout_v2';
 
 export const OverviewPage: React.FC = () => {
   const { displayName } = useAuth();
@@ -66,6 +70,7 @@ export const OverviewPage: React.FC = () => {
   const [input, setInput] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showProductivityModal, setShowProductivityModal] = useState(false);
+  const [showHeatmapModal, setShowHeatmapModal] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newMinutes, setNewMinutes] = useState(30);
   const [newPriority, setNewPriority] = useState<TaskPriority>('medium');
@@ -568,6 +573,23 @@ export const OverviewPage: React.FC = () => {
       );
     }
 
+    if (id === 'heatmap') {
+      return (
+        <div
+          key={id}
+          {...wrapperProps}
+          className={`${WIDGET_COL_SPAN[id]} glass-panel rounded-[26px] p-5 flex flex-col gap-3 transition-all ${ringClass}`}
+        >
+          {arrangeBar}
+          <FocusHeatmapWidget
+            sessions={sessions}
+            arrangeMode={arrangeMode}
+            onExpand={() => setShowHeatmapModal(true)}
+          />
+        </div>
+      );
+    }
+
     // momentum
     return (
       <div
@@ -745,6 +767,13 @@ export const OverviewPage: React.FC = () => {
         onClose={() => setShowProductivityModal(false)}
         sessions={sessions}
         progress={progress}
+      />
+
+      {/* Expanded Month-by-Month Focus Streak Heatmap Modal */}
+      <FocusHeatmapModal
+        open={showHeatmapModal}
+        onClose={() => setShowHeatmapModal(false)}
+        sessions={sessions}
       />
 
       {/* Quick Add Task Modal */}

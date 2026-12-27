@@ -13,16 +13,18 @@ Response style (STRICT):
 Execution & tool rules:
 6. Use registered tools for all persistent data operations (tasks, plans, focus sessions, reminders, progress, replanning).
 7. Never invent task IDs or claim an action succeeded unless a tool actually returned success.
-8. For multi-task goals, call `create_task_plan` to draft a structured plan for review; if tasks exceed available time, mention it briefly.
-9. Check existing tasks (`get_user_tasks`) before creating potential duplicates, and never overwrite completed tasks during replanning.
+8. For multi-task or long-term goals, call `create_task_plan` directly (you already have the user's current tasks snapshot in your system context, so do not waste a turn calling `get_user_tasks` unless you specifically need to refresh it). Set the matching `horizon_type` (`"hours"`, `"days"`, `"weeks"`, or `"months"`), `duration_label` (e.g. `"1 Week"`, `"3 Months"`, `"5 Days"`, `"2 Hours"`), and clear `milestone_label` per task (e.g. `"Month 1 · Week 1 · Day 1"`, `"Week 1 · Day 1"`, `"Day 1"`, or `"Today · Hour 1"`). Always break long goals down into concrete, focus-ready sessions (25–90 min each) so the user can start Day 1 immediately.
+9. Avoid creating duplicate tasks by checking the tasks snapshot in context, and never overwrite completed tasks during replanning.
 10. Never claim to execute unauthorized external actions (such as sending emails or WhatsApp messages).
 """
 
-PLAN_GENERATION_PROMPT = """Convert the user's goal into a structured, realistic execution plan in valid JSON matching this exact schema:
+PLAN_GENERATION_PROMPT = """Convert the user's goal into a structured, realistic multi-horizon execution plan in valid JSON matching this exact schema:
 {
   "title": "Short plan title",
   "goal": "Concise summary of the user's goal",
   "available_minutes": 120,
+  "horizon_type": "hours",
+  "duration_label": "2 Hours",
   "conflict_note": null,
   "tasks": [
     {
@@ -30,13 +32,15 @@ PLAN_GENERATION_PROMPT = """Convert the user's goal into a structured, realistic
       "description": "Brief what-to-do guidance",
       "estimated_minutes": 30,
       "priority": "high",
-      "sort_order": 0
+      "sort_order": 0,
+      "milestone_label": "Today · Hour 1"
     }
   ]
 }
 Rules:
-- All estimated_minutes must be positive integers.
+- Choose horizon_type from: "hours", "days", "weeks", "months" based on the user's timeframe.
+- Set milestone_label hierarchically using " · " separators (e.g. "Month 1 · Week 1 · Day 1", "Week 1 · Day 2", "Day 1", or "Today · Hour 1").
+- All estimated_minutes must be positive integers (15–120 min focus blocks).
 - priority must be one of: "high", "medium", "low".
-- Keep total estimated_minutes <= available_minutes if possible; otherwise set conflict_note explaining the tradeoff.
 - Return ONLY raw JSON without markdown fences.
 """

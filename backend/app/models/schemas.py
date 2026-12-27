@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field
 
 TaskStatus = Literal["pending", "in_progress", "completed", "blocked", "cancelled"]
 TaskPriority = Literal["low", "medium", "high"]
 PlanStatus = Literal["draft", "approved", "active", "completed", "superseded", "cancelled"]
+HorizonType = Literal["hours", "days", "weeks", "months"]
 FocusStatus = Literal["active", "paused", "completed", "abandoned"]
 ReminderStatus = Literal["scheduled", "delivered", "dismissed", "cancelled"]
 BlockerCategory = Literal[
@@ -23,6 +24,8 @@ class DraftTaskItem(BaseModel):
     estimated_minutes: int = Field(..., gt=0, le=480)
     priority: TaskPriority = "medium"
     sort_order: int = Field(default=0, ge=0)
+    milestone_label: str = ""
+    scheduled_date: Optional[date] = None
     scheduled_start: Optional[datetime] = None
     deadline: Optional[datetime] = None
 
@@ -30,7 +33,9 @@ class DraftTaskItem(BaseModel):
 class DraftPlan(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     goal: str = Field(..., min_length=1)
-    available_minutes: int = Field(..., gt=0, le=1440)
+    available_minutes: int = Field(..., gt=0, le=525600)
+    horizon_type: HorizonType = "hours"
+    duration_label: str = ""
     tasks: list[DraftTaskItem] = Field(..., min_length=1)
     conflict_note: Optional[str] = None
     is_replan: bool = False
@@ -40,7 +45,9 @@ class DraftPlan(BaseModel):
 class ApprovePlanRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     goal: str = Field(..., min_length=1)
-    available_minutes: int = Field(..., gt=0, le=1440)
+    available_minutes: int = Field(..., gt=0, le=525600)
+    horizon_type: HorizonType = "hours"
+    duration_label: str = ""
     tasks: list[DraftTaskItem] = Field(..., min_length=1)
     idempotency_key: Optional[str] = None
     superseded_plan_id: Optional[str] = None

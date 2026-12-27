@@ -7,6 +7,7 @@ import { doitApi } from '../lib/doitApi';
 import { useDoitMutations } from '../hooks/useDoitData';
 import { useVoice } from '../hooks/useVoice';
 import { DraftPlanCard } from '../components/DraftPlanCard';
+import { DoitMascot, type DoitMascotMood } from '../components/DoitMascot';
 import type { ChatMessage, DraftPlan } from '../types/doit';
 
 const suggestedPrompts = [
@@ -246,32 +247,53 @@ export const AssistantPage: React.FC = () => {
     navigate(firstTaskId ? `/focus?taskId=${firstTaskId}&ready=1` : '/focus?ready=1');
   };
 
+  const mascotMood: DoitMascotMood = isRecording
+    ? 'listening'
+    : loading || isTranscribing
+      ? 'thinking'
+      : isSpeaking
+        ? 'speaking'
+        : input.trim().length > 0
+          ? 'curious'
+          : 'idle';
+
+  const mascotStatusLabel =
+    mascotMood === 'listening'
+      ? 'Listening to you...'
+      : mascotMood === 'thinking'
+        ? 'Thinking with Sarvam 105B...'
+        : mascotMood === 'speaking'
+          ? 'Speaking...'
+          : mascotMood === 'curious'
+            ? 'Ready when you hit Send'
+            : 'Sarvam 105B · Saaras v4 · Bulbul v4 Flash';
+
+  const lastAssistantId = [...messages].reverse().find((m) => m.role === 'assistant')?.id;
+
   return (
-    <div className="glass-panel rounded-[28px] p-4 sm:p-6 flex flex-col h-[calc(100dvh-160px)] sm:h-[calc(100dvh-145px)] min-h-[500px]">
+    <div className="glass-panel rounded-[28px] p-5 sm:p-7 flex flex-col h-[calc(100dvh-132px)] sm:h-[calc(100dvh-120px)] min-h-[560px]">
       {/* Header with Language Switcher & Voice Stop */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
         <div>
-          <h1 className="text-lg sm:text-xl font-bold text-white">DOIT Execution Agent</h1>
-          <p className="text-xs text-white/65">
-            Sarvam 105B · Saaras v4 · Bulbul v4 Flash
-          </p>
+          <h1 className="text-xl sm:text-2xl font-bold text-white">DOIT Execution Agent</h1>
+          <p className="text-sm text-white/65">{mascotStatusLabel}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {isSpeaking && (
             <button
               type="button"
               onClick={stopSpeaking}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-400/20 border border-rose-300/35 text-rose-100 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold px-3.5 py-2 rounded-full bg-rose-400/20 border border-rose-300/35 text-rose-100 cursor-pointer"
             >
-              <VolumeX className="w-3.5 h-3.5" /> Stop Audio
+              <VolumeX className="w-4 h-4" /> Stop Audio
             </button>
           )}
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
             aria-label="Select language"
-            className="bg-[#343644] text-white text-xs font-semibold rounded-full px-3.5 py-2 border border-white/15 focus:outline-none cursor-pointer"
+            className="bg-[#343644] text-white text-sm font-semibold rounded-full px-4 py-2 border border-white/15 focus:outline-none cursor-pointer"
           >
             {LANGUAGE_OPTIONS.map((opt) => (
               <option key={opt.code} value={opt.code}>
@@ -283,20 +305,26 @@ export const AssistantPage: React.FC = () => {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto py-4 flex flex-col gap-4 pr-1">
+      <div className="flex-1 overflow-y-auto py-5 flex flex-col gap-4 pr-1">
         {messages.map((m) => (
           <div
             key={m.id}
             className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
           >
+            {m.role === 'assistant' && !loading && m.id === lastAssistantId && (
+              <div className="ml-3 mb-2 z-10">
+                <DoitMascot mood={mascotMood} size={86} />
+              </div>
+            )}
+
             {m.tool_activities && m.tool_activities.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {m.tool_activities.map((act, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-white/85"
+                    className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-white/10 border border-white/15 text-white/85"
                   >
-                    <Wrench className="w-3 h-3 text-[#F8E074]" />
+                    <Wrench className="w-3.5 h-3.5 text-[#F8E074]" />
                     <span className="font-mono">{act.tool_name}</span>
                     <span className="text-white/55">· {act.status.replace('_', ' ')}</span>
                   </span>
@@ -305,26 +333,26 @@ export const AssistantPage: React.FC = () => {
             )}
 
             <div
-              className={`max-w-[88%] sm:max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+              className={`max-w-[90%] sm:max-w-[82%] rounded-2xl px-5 py-3.5 text-[15px] sm:text-base leading-relaxed ${
                 m.role === 'user'
                   ? 'bg-[#F8E074] text-[#2B2D3A] font-medium'
                   : 'glass-inner text-white/95'
               }`}
             >
               <p className="whitespace-pre-wrap">{m.content}</p>
-              <div className="flex items-center justify-end gap-2 mt-1.5">
+              <div className="flex items-center justify-end gap-2 mt-2">
                 {m.role === 'assistant' && (
                   <button
                     type="button"
                     onClick={() => void speak(m.content)}
                     title="Play spoken response (Sarvam Bulbul v4 Flash)"
-                    className="text-white/50 hover:text-[#F8E074] transition cursor-pointer"
+                    className="text-white/55 hover:text-[#F8E074] transition cursor-pointer"
                   >
-                    <Volume2 className="w-3.5 h-3.5" />
+                    <Volume2 className="w-4 h-4" />
                   </button>
                 )}
                 <span
-                  className={`text-[10px] ${
+                  className={`text-xs ${
                     m.role === 'user' ? 'text-[#2B2D3A]/65' : 'text-white/50'
                   }`}
                 >
@@ -345,27 +373,32 @@ export const AssistantPage: React.FC = () => {
         ))}
 
         {loading && (
-          <div className="glass-inner self-start rounded-2xl px-4 py-3 text-xs text-white/75 animate-pulse">
-            DOIT is reasoning with Sarvam 105B...
+          <div className="flex flex-col items-start">
+            <div className="ml-3 mb-2 z-10">
+              <DoitMascot mood="thinking" size={86} />
+            </div>
+            <div className="glass-inner rounded-2xl px-5 py-3.5 text-sm text-white/75 animate-pulse">
+              DOIT is reasoning with Sarvam 105B...
+            </div>
           </div>
         )}
       </div>
 
       {/* Voice Error Notice */}
       {voiceError && (
-        <div className="mb-2 text-xs text-amber-200 bg-amber-500/15 border border-amber-300/25 rounded-xl px-3.5 py-2">
+        <div className="mb-2.5 text-sm text-amber-200 bg-amber-500/15 border border-amber-300/25 rounded-xl px-4 py-2.5">
           {voiceError}
         </div>
       )}
 
       {/* Suggested Prompts */}
-      <div className="flex gap-2 pb-3 overflow-x-auto">
+      <div className="flex gap-2.5 pb-3.5 overflow-x-auto">
         {suggestedPrompts.map((prompt) => (
           <button
             key={prompt}
             type="button"
             onClick={() => void sendMessage(prompt)}
-            className="text-xs text-white/80 bg-white/10 hover:bg-white/20 border border-white/15 rounded-full px-3.5 py-1.5 transition whitespace-nowrap shrink-0 cursor-pointer"
+            className="text-sm text-white/85 bg-white/10 hover:bg-white/20 border border-white/15 rounded-full px-4 py-2 transition whitespace-nowrap shrink-0 cursor-pointer"
           >
             {prompt}
           </button>
@@ -374,8 +407,8 @@ export const AssistantPage: React.FC = () => {
 
       {/* Pending Attachment Preview Chip (waits for user to describe what they want) */}
       {attachedFile && (
-        <div className="mb-2 flex items-center justify-between gap-2 glass-inner rounded-2xl px-3.5 py-2 border border-[#F8E074]/35">
-          <div className="flex items-center gap-2 min-w-0 text-xs text-white">
+        <div className="mb-2.5 flex items-center justify-between gap-2 glass-inner rounded-2xl px-4 py-2.5 border border-[#F8E074]/35">
+          <div className="flex items-center gap-2.5 min-w-0 text-sm text-white">
             <FileText className="w-4 h-4 text-[#F8E074] shrink-0" />
             <span className="font-medium truncate">{attachedFile.name}</span>
             <span className="text-white/50 shrink-0">
@@ -386,9 +419,9 @@ export const AssistantPage: React.FC = () => {
             type="button"
             onClick={() => setAttachedFile(null)}
             title="Remove attachment"
-            className="w-6 h-6 rounded-full hover:bg-white/15 flex items-center justify-center text-white/70 hover:text-white cursor-pointer shrink-0"
+            className="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center text-white/70 hover:text-white cursor-pointer shrink-0"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
@@ -399,7 +432,7 @@ export const AssistantPage: React.FC = () => {
           e.preventDefault();
           void sendMessage(input);
         }}
-        className="flex items-center gap-2 rounded-full border border-white/20 bg-[#3B3D4B]/70 px-4 py-2"
+        className="flex items-center gap-2.5 rounded-full border border-white/20 bg-[#3B3D4B]/70 px-4 py-2.5"
       >
         <input
           ref={docInputRef}
@@ -413,13 +446,13 @@ export const AssistantPage: React.FC = () => {
           disabled={loading}
           onClick={() => docInputRef.current?.click()}
           title="Attach PDF/Image syllabus or notes (Sarvam Vision)"
-          className={`w-9 h-9 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 disabled:opacity-50 ${
+          className={`w-10 h-10 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 disabled:opacity-50 ${
             attachedFile
               ? 'text-[#F8E074] bg-white/15'
               : 'text-white/75 hover:text-[#F8E074] hover:bg-white/10'
           }`}
         >
-          <Paperclip className="w-4 h-4" />
+          <Paperclip className="w-5 h-5" />
         </button>
         <input
           type="text"
@@ -434,27 +467,27 @@ export const AssistantPage: React.FC = () => {
                   ? 'Transcribing with Sarvam Saaras v4...'
                   : 'Type or speak in English, Hinglish, Hindi, or Marathi...'
           }
-          className="flex-1 bg-transparent text-sm text-white placeholder:text-white/55 focus:outline-none min-w-0"
+          className="flex-1 bg-transparent text-base text-white placeholder:text-white/55 focus:outline-none min-w-0 py-1"
         />
         <button
           type="button"
           onClick={() => (isRecording ? stopRecording() : void startRecording())}
           disabled={isTranscribing}
           title={isRecording ? 'Stop recording' : 'Speak with Sarvam Saaras v4'}
-          className={`w-9 h-9 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
+          className={`w-10 h-10 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
             isRecording
               ? 'bg-rose-500 text-white animate-pulse shadow-lg'
               : 'text-white/80 hover:text-[#F8E074] hover:bg-white/10'
           }`}
         >
-          {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+          {isRecording ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
         </button>
         <button
           type="submit"
           disabled={loading || isTranscribing}
-          className="px-4 sm:px-5 py-2 rounded-full bg-white text-[#2F313E] hover:bg-[#F8E074] disabled:opacity-50 font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+          className="px-5 sm:px-6 py-2.5 rounded-full bg-white text-[#2F313E] hover:bg-[#F8E074] disabled:opacity-50 font-semibold text-sm flex items-center gap-2 transition cursor-pointer shrink-0"
         >
-          <Send className="w-3.5 h-3.5" /> Send
+          <Send className="w-4 h-4" /> Send
         </button>
       </form>
     </div>

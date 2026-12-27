@@ -298,6 +298,8 @@ class DoitRepository:
                     "title": req.title,
                     "goal": req.goal,
                     "available_minutes": req.available_minutes,
+                    "horizon_type": req.horizon_type,
+                    "duration_label": req.duration_label,
                     "status": "active",
                 }
             )
@@ -316,7 +318,10 @@ class DoitRepository:
                 "priority": item.priority,
                 "estimated_minutes": item.estimated_minutes,
                 "sort_order": item.sort_order if item.sort_order else idx,
+                "milestone_label": item.milestone_label,
             }
+            if item.scheduled_date:
+                row["scheduled_date"] = item.scheduled_date.isoformat()
             if item.scheduled_start:
                 row["scheduled_start"] = item.scheduled_start.isoformat()
             if item.deadline:

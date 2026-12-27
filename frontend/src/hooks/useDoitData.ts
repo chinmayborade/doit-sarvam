@@ -292,6 +292,8 @@ export function useDoitMutations() {
           status: 'pending',
           priority: item.priority,
           estimated_minutes: item.estimated_minutes,
+          milestone_label: item.milestone_label,
+          scheduled_date: item.scheduled_date,
           sort_order: idx,
         }));
         writeStore(DEMO_TASKS_KEY, [...existingTasks, ...newTasks]);
@@ -301,6 +303,8 @@ export function useDoitMutations() {
           title: plan.title,
           goal: plan.goal,
           available_minutes: plan.available_minutes,
+          horizon_type: plan.horizon_type,
+          duration_label: plan.duration_label,
           status: 'active',
           created_at: new Date().toISOString(),
           tasks: newTasks,
@@ -312,6 +316,8 @@ export function useDoitMutations() {
         title: plan.title,
         goal: plan.goal,
         available_minutes: plan.available_minutes,
+        horizon_type: plan.horizon_type,
+        duration_label: plan.duration_label,
         tasks: plan.tasks,
         idempotency_key,
         superseded_plan_id: plan.superseded_plan_id,

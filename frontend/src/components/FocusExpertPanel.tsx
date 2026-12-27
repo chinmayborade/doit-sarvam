@@ -259,16 +259,16 @@ export const FocusExpertPanel: React.FC<Props> = ({
     : [];
 
   return (
-    <div className="glass-panel rounded-[28px] p-5 flex flex-col h-full min-h-[520px] max-h-[680px] gap-4 text-left">
+    <div className="glass-panel rounded-[28px] p-5 sm:p-6 flex flex-col h-full min-h-[560px] max-h-[760px] gap-4 text-left">
       {/* Mini-Agent Header */}
       <div className="flex items-start justify-between gap-2 pb-3 border-b border-white/10">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-[#2F313E] border border-[#F8E074]/40 text-[#F8E074] flex items-center justify-center shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#2F313E] border border-[#F8E074]/40 text-[#F8E074] flex items-center justify-center shrink-0">
             <Bot className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-white truncate">Topic Expert Voice Agent</h2>
-            <p className="text-[11px] text-white/60 truncate">
+            <h2 className="text-base font-bold text-white truncate">Topic Expert Voice Agent</h2>
+            <p className="text-xs text-white/60 truncate">
               {pipecatReady
                 ? 'Pipecat · Saaras v4 · 105B · Bulbul v4'
                 : runtime === 'sarvam-managed-agent'
@@ -388,7 +388,7 @@ export const FocusExpertPanel: React.FC<Props> = ({
             </div>
 
             <VoiceReactiveOrb
-              size={168}
+              size={196}
               disabled={!task}
               mode={
                 pipecatReady
@@ -508,11 +508,11 @@ export const FocusExpertPanel: React.FC<Props> = ({
           </div>
 
           {/* Live Voice Transcript Feed */}
-          <div className="flex-1 overflow-y-auto flex flex-col gap-2.5 pr-1">
+          <div className="flex-1 overflow-y-auto flex flex-col gap-3 pr-1">
             {messages.map((m) => (
               <div
                 key={m.id}
-                className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${
+                className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                   m.role === 'user'
                     ? 'self-end bg-[#F8E074] text-[#2B2D3A] font-medium'
                     : 'self-start glass-inner text-white/95'
@@ -529,7 +529,7 @@ export const FocusExpertPanel: React.FC<Props> = ({
             {messages.map((m) => (
               <div
                 key={m.id}
-                className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${
+                className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                   m.role === 'user'
                     ? 'self-end bg-[#F8E074] text-[#2B2D3A] font-medium'
                     : 'self-start glass-inner text-white/95'
@@ -539,20 +539,20 @@ export const FocusExpertPanel: React.FC<Props> = ({
               </div>
             ))}
             {asking && (
-              <div className="self-start glass-inner rounded-2xl px-3.5 py-2.5 text-xs text-white/70 animate-pulse">
+              <div className="self-start glass-inner rounded-2xl px-4 py-3 text-sm text-white/70 animate-pulse">
                 Thinking with Sarvam 105B...
               </div>
             )}
           </div>
 
           {quickPrompts.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {quickPrompts.map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={() => void askQuestion(p)}
-                  className="text-[11px] text-white/85 bg-white/10 hover:bg-white/20 border border-white/15 rounded-full px-3 py-1 transition cursor-pointer"
+                  className="text-xs text-white/85 bg-white/10 hover:bg-white/20 border border-white/15 rounded-full px-3.5 py-1.5 transition cursor-pointer"
                 >
                   {p}
                 </button>
@@ -565,7 +565,7 @@ export const FocusExpertPanel: React.FC<Props> = ({
               e.preventDefault();
               void askQuestion(input);
             }}
-            className="flex items-center gap-2 rounded-full border border-white/20 bg-[#3B3D4B]/70 px-3.5 py-2"
+            className="flex items-center gap-2 rounded-full border border-white/20 bg-[#3B3D4B]/70 px-4 py-2.5"
           >
             <input
               type="text"
@@ -575,14 +575,14 @@ export const FocusExpertPanel: React.FC<Props> = ({
               placeholder={
                 task ? `Ask anything about ${task.title}...` : 'Select or start a task first...'
               }
-              className="flex-1 bg-transparent text-xs text-white placeholder:text-white/50 focus:outline-none min-w-0"
+              className="flex-1 bg-transparent text-sm text-white placeholder:text-white/50 focus:outline-none min-w-0"
             />
             <button
               type="submit"
               disabled={!task || !input.trim() || asking}
-              className="w-8 h-8 rounded-full bg-white text-[#2F313E] hover:bg-[#F8E074] disabled:opacity-40 flex items-center justify-center transition cursor-pointer shrink-0"
+              className="w-9 h-9 rounded-full bg-white text-[#2F313E] hover:bg-[#F8E074] disabled:opacity-40 flex items-center justify-center transition cursor-pointer shrink-0"
             >
-              <Send className="w-3.5 h-3.5" />
+              <Send className="w-4 h-4" />
             </button>
           </form>
         </>

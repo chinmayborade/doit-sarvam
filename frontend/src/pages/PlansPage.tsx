@@ -71,12 +71,24 @@ export const PlansPage: React.FC = () => {
   const { data: plans = [] } = usePlans();
   const { approvePlan, updateTask } = useDoitMutations();
   const [goalInput, setGoalInput] = useState('');
-  const [minutes, setMinutes] = useState(120);
+  const [horizonPreset, setHorizonPreset] = useState<'hours' | 'days' | 'weeks' | 'months'>('hours');
+  const [horizonValue, setHorizonValue] = useState(2);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [docError, setDocError] = useState<string | null>(null);
   const [visionDraft, setVisionDraft] = useState<DraftPlan | null>(null);
   const [planView, setPlanView] = useState<'nodes' | 'list'>('nodes');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const computedMinutes =
+    horizonPreset === 'hours'
+      ? horizonValue * 60
+      : horizonPreset === 'days'
+        ? horizonValue * 120
+        : horizonPreset === 'weeks'
+          ? horizonValue * 600
+          : horizonValue * 2400;
+
+  const horizonLabel = `${horizonValue} ${horizonValue === 1 ? horizonPreset.slice(0, -1) : horizonPreset}`;
 
   const handleDocumentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -84,7 +96,12 @@ export const PlansPage: React.FC = () => {
     setDocError(null);
     setUploadingDoc(true);
     try {
-      const res = await doitApi.createPlanFromDocument(file, minutes, language);
+      const res = await doitApi.createPlanFromDocument(
+        file,
+        Math.min(1440, computedMinutes),
+        language,
+        `Break this down over ${horizonLabel} (${horizonPreset} horizon) using milestone_label hierarchy.`
+      );
       setVisionDraft(res.draft_plan);
     } catch (err) {
       setDocError(err instanceof Error ? err.message : 'Failed to parse document with Sarvam Vision.');
@@ -99,7 +116,7 @@ export const PlansPage: React.FC = () => {
     if (!goalInput.trim()) return;
     navigate(
       `/assistant?replan=${encodeURIComponent(
-        `I have ${minutes} minutes. Create a structured execution plan for: ${goalInput.trim()}`
+        `Create a structured ${horizonLabel} execution plan (horizon_type="${horizonPreset}", duration_label="${horizonLabel}") broken into clear milestones (Months/Weeks/Days/Hours) for: ${goalInput.trim()}`
       )}`
     );
   };
@@ -190,37 +207,65 @@ export const PlansPage: React.FC = () => {
         </div>
       )}
 
-      {/* Inline Goal → Plan Generator */}
+      {/* Inline Multi-Horizon Goal -> Plan Generator (Hours / Days / Weeks / Months) */}
       <form
         onSubmit={handleGenerate}
-        className="glass-panel rounded-[26px] p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+        className="glass-panel rounded-[26px] p-4 flex flex-col gap-3"
       >
-        <div className="flex items-center gap-2.5 flex-1 glass-inner rounded-full px-4 py-2.5">
-          <Target className="w-4 h-4 text-[#F8E074] shrink-0" />
-          <input
-            type="text"
-            value={goalInput}
-            onChange={(e) => setGoalInput(e.target.value)}
-            placeholder="Describe a goal to break into a timed plan (e.g., Prepare presentation & finish report)..."
-            className="flex-1 bg-transparent text-sm text-white placeholder:text-white/50 focus:outline-none min-w-0"
-          />
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="flex items-center gap-2.5 flex-1 glass-inner rounded-full px-4 py-2.5">
+            <Target className="w-4 h-4 text-[#F8E074] shrink-0" />
+            <input
+              type="text"
+              value={goalInput}
+              onChange={(e) => setGoalInput(e.target.value)}
+              placeholder="Describe a goal to break into Hours, Days, Weeks, or Months (e.g., Master DSA in 3 months)..."
+              className="flex-1 bg-transparent text-sm text-white placeholder:text-white/50 focus:outline-none min-w-0"
+            />
+          </div>
+          <button
+            type="submit"
+            className="bg-[#F8E074] text-[#2F313E] hover:brightness-105 font-semibold text-xs px-5 py-3 rounded-full flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
+          >
+            <Sparkles className="w-3.5 h-3.5" /> Generate {horizonLabel} Plan
+          </button>
         </div>
-        <select
-          value={minutes}
-          onChange={(e) => setMinutes(Number(e.target.value))}
-          className="bg-[#343644] text-white text-xs font-medium rounded-full px-4 py-3 border border-white/15 focus:outline-none"
-        >
-          <option value={45}>45 min</option>
-          <option value={90}>90 min</option>
-          <option value={120}>2 hours</option>
-          <option value={180}>3 hours</option>
-        </select>
-        <button
-          type="submit"
-          className="bg-[#F8E074] text-[#2F313E] hover:brightness-105 font-semibold text-xs px-5 py-3 rounded-full flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
-        >
-          <Sparkles className="w-3.5 h-3.5" /> Generate Plan
-        </button>
+
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-1">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs text-white/65 mr-1">Timeframe:</span>
+            {(['hours', 'days', 'weeks', 'months'] as const).map((h) => (
+              <button
+                key={h}
+                type="button"
+                onClick={() => {
+                  setHorizonPreset(h);
+                  setHorizonValue(h === 'hours' ? 2 : h === 'days' ? 5 : h === 'weeks' ? 4 : 3);
+                }}
+                className={`text-xs font-semibold px-3 py-1 rounded-full capitalize transition cursor-pointer ${
+                  horizonPreset === h
+                    ? 'bg-white text-[#2F313E]'
+                    : 'glass-pill text-white/80 hover:bg-white/20'
+                }`}
+              >
+                {h}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-white/65">Span:</span>
+            <input
+              type="number"
+              min={1}
+              max={horizonPreset === 'hours' ? 12 : horizonPreset === 'days' ? 30 : horizonPreset === 'weeks' ? 12 : 12}
+              value={horizonValue}
+              onChange={(e) => setHorizonValue(Math.max(1, Number(e.target.value) || 1))}
+              className="w-16 bg-[#343644] text-white text-xs font-semibold text-center rounded-full px-2.5 py-1.5 border border-white/15 focus:outline-none"
+            />
+            <span className="text-xs text-[#F8E074] font-semibold capitalize">{horizonPreset}</span>
+          </div>
+        </div>
       </form>
 
       {plans.length === 0 ? (
@@ -290,6 +335,8 @@ export const PlansPage: React.FC = () => {
                   <PlanNodeGraph
                     title={plan.title}
                     totalMinutes={plan.available_minutes}
+                    horizonType={plan.horizon_type}
+                    durationLabel={plan.duration_label}
                     tasks={plan.tasks}
                     onToggleTask={(t) => {
                       if (!t.id) return;

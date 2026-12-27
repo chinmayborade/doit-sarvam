@@ -108,6 +108,7 @@ class AgentOrchestrator:
                 messages=messages,
                 tools=DOIT_TOOL_DEFINITIONS,
                 temperature=0.25,
+                max_tokens=4096,
             )
             choice_msg = completion["choices"][0]["message"]
             tool_calls = choice_msg.get("tool_calls") or []
@@ -115,7 +116,26 @@ class AgentOrchestrator:
             if not tool_calls:
                 # Never expose internal reasoning_content to the user
                 final_reply = (choice_msg.get("content") or "").strip()
-                break
+                # If sarvam-105b exhausted its budget on internal reasoning and returned content=None,
+                # retry once with reasoning disabled so it emits either the tool call or visible reply.
+                if not final_reply:
+                    retry = await self.sarvam.chat_completion(
+                        messages=messages,
+                        tools=DOIT_TOOL_DEFINITIONS,
+                        temperature=0.25,
+                        max_tokens=2048,
+                        reasoning_effort=None,
+                    )
+                    retry_msg = retry["choices"][0]["message"]
+                    retry_calls = retry_msg.get("tool_calls") or []
+                    if retry_calls:
+                        choice_msg = retry_msg
+                        tool_calls = retry_calls
+                    else:
+                        final_reply = (retry_msg.get("content") or "").strip()
+                        break
+                else:
+                    break
 
             messages.append(choice_msg)
 
@@ -149,6 +169,21 @@ class AgentOrchestrator:
                     )
                 )
 
+                # Keep get_user_tasks tool payloads compact so they don't bloat context before create_task_plan
+                tool_data = outcome.data
+                if tool_name == "get_user_tasks" and isinstance(tool_data, dict) and "tasks" in tool_data:
+                    compact_tasks = [
+                        {
+                            "id": t.get("id"),
+                            "title": t.get("title"),
+                            "status": t.get("status"),
+                            "priority": t.get("priority"),
+                            "estimated_minutes": t.get("estimated_minutes"),
+                        }
+                        for t in (tool_data.get("tasks") or [])[:15]
+                    ]
+                    tool_data = {"tasks": compact_tasks, "total": len(tool_data.get("tasks") or [])}
+
                 messages.append(
                     {
                         "role": "tool",
@@ -159,7 +194,7 @@ class AgentOrchestrator:
                                 "ok": outcome.ok,
                                 "status": outcome.status,
                                 "summary": outcome.summary,
-                                "data": outcome.data,
+                                "data": tool_data,
                                 "error": outcome.error,
                             }
                         ),
@@ -172,8 +207,16 @@ class AgentOrchestrator:
                     f"I've drafted the plan **{draft_plan.title}** with {len(draft_plan.tasks)} steps. "
                     "Review it below and click Approve & Save when you're ready."
                 )
-            else:
+            elif any(
+                a.tool_name != "get_user_tasks" and a.status == "succeeded"
+                for a in tool_activities
+            ):
                 final_reply = "Done — I've updated your workspace."
+            else:
+                final_reply = (
+                    "Could you share how much time you'd like to spend per day (or your target horizon), "
+                    "and I'll generate your full step-by-step plan right away!"
+                )
 
         self.repo.add_message(
             conversation_id,

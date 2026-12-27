@@ -7,6 +7,7 @@ from app.models.schemas import (
     BlockerCategory,
     DraftPlan,
     DraftTaskItem,
+    HorizonType,
     ReminderCreate,
     TaskCreate,
     TaskPriority,
@@ -48,7 +49,9 @@ class GetUserTasksArgs(BaseModel):
 class CreateTaskPlanArgs(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     goal: str = Field(..., min_length=1)
-    available_minutes: int = Field(..., gt=0, le=1440)
+    available_minutes: int = Field(..., gt=0, le=525600)
+    horizon_type: HorizonType = "hours"
+    duration_label: str = ""
     tasks: list[DraftTaskItem] = Field(..., min_length=1)
     conflict_note: Optional[str] = None
 
@@ -170,13 +173,22 @@ DOIT_TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "create_task_plan",
-            "description": "Propose a structured multi-task execution plan for user review and approval. Does NOT write to DB until the user approves.",
+            "description": "Propose a structured multi-horizon execution plan (hours, days, weeks, or months) for user review and approval. Does NOT write to DB until the user approves.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "title": {"type": "string"},
                     "goal": {"type": "string"},
-                    "available_minutes": {"type": "integer", "minimum": 1, "maximum": 1440},
+                    "available_minutes": {"type": "integer", "minimum": 1, "maximum": 525600},
+                    "horizon_type": {
+                        "type": "string",
+                        "enum": ["hours", "days", "weeks", "months"],
+                        "description": "Time horizon of the plan: hours (same day), days (2-7 days), weeks (2-8 weeks), or months (2-12 months).",
+                    },
+                    "duration_label": {
+                        "type": "string",
+                        "description": "Human-friendly span label like '3 Hours', '5 Days', '3 Weeks', or '3 Months'.",
+                    },
                     "conflict_note": {"type": "string"},
                     "tasks": {
                         "type": "array",
@@ -188,6 +200,14 @@ DOIT_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                                 "estimated_minutes": {"type": "integer", "minimum": 1, "maximum": 480},
                                 "priority": {"type": "string", "enum": ["low", "medium", "high"]},
                                 "sort_order": {"type": "integer", "minimum": 0},
+                                "milestone_label": {
+                                    "type": "string",
+                                    "description": "Hierarchical time bucket e.g. 'Month 1 · Week 1 · Day 1', 'Week 2 · Day 3', 'Day 1', or 'Today · Hour 1'.",
+                                },
+                                "scheduled_date": {
+                                    "type": "string",
+                                    "description": "Optional YYYY-MM-DD target date for this step.",
+                                },
                             },
                             "required": ["title", "estimated_minutes", "priority"],
                         },
@@ -465,7 +485,7 @@ class ToolRegistry:
             args = CreateTaskPlanArgs.model_validate(raw_args)
             total_est = sum(t.estimated_minutes for t in args.tasks)
             conflict = args.conflict_note
-            if total_est > args.available_minutes and not conflict:
+            if args.horizon_type == "hours" and total_est > args.available_minutes and not conflict:
                 conflict = (
                     f"Planned tasks total {total_est} min, exceeding available {args.available_minutes} min. "
                     "You can trim or adjust durations before approving."
@@ -474,6 +494,8 @@ class ToolRegistry:
                 title=args.title,
                 goal=args.goal,
                 available_minutes=args.available_minutes,
+                horizon_type=args.horizon_type,
+                duration_label=args.duration_label or f"{args.available_minutes} min",
                 tasks=args.tasks,
                 conflict_note=conflict,
             )

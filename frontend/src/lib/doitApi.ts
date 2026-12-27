@@ -48,6 +48,8 @@ export const doitApi = {
     title: string;
     goal: string;
     available_minutes: number;
+    horizon_type?: 'hours' | 'days' | 'weeks' | 'months';
+    duration_label?: string;
     tasks: DraftPlan['tasks'];
     idempotency_key: string;
     superseded_plan_id?: string | null;

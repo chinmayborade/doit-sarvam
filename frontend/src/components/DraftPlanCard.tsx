@@ -20,7 +20,9 @@ export const DraftPlanCard: React.FC<Props> = ({
   const [tasks, setTasks] = useState<DraftTaskItem[]>(initialPlan.tasks);
   const [viewMode, setViewMode] = useState<'nodes' | 'edit'>('nodes');
   const totalMinutes = tasks.reduce((sum, t) => sum + (Number(t.estimated_minutes) || 0), 0);
-  const exceedsBudget = totalMinutes > initialPlan.available_minutes;
+  const exceedsBudget =
+    (!initialPlan.horizon_type || initialPlan.horizon_type === 'hours') &&
+    totalMinutes > initialPlan.available_minutes;
 
   const updateItem = (idx: number, patch: Partial<DraftTaskItem>) => {
     setTasks((prev) => prev.map((item, i) => (i === idx ? { ...item, ...patch } : item)));
@@ -46,7 +48,9 @@ export const DraftPlanCard: React.FC<Props> = ({
             />
           )}
           <p className="text-xs text-white/65 mt-0.5">
-            {totalMinutes}m planned / {initialPlan.available_minutes}m available
+            {initialPlan.duration_label
+              ? `${initialPlan.duration_label} · ${totalMinutes}m total focus`
+              : `${totalMinutes}m planned / ${initialPlan.available_minutes}m available`}
             {initialPlan.is_replan ? ' · Adapted Plan' : ''}
           </p>
         </div>
@@ -95,7 +99,13 @@ export const DraftPlanCard: React.FC<Props> = ({
       )}
 
       {viewMode === 'nodes' ? (
-        <PlanNodeGraph title={title} totalMinutes={totalMinutes} tasks={tasks} />
+        <PlanNodeGraph
+          title={title}
+          totalMinutes={totalMinutes}
+          horizonType={initialPlan.horizon_type}
+          durationLabel={initialPlan.duration_label}
+          tasks={tasks}
+        />
       ) : (
         <div className="flex flex-col gap-2">
           {tasks.map((t, idx) => (
