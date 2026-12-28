@@ -4,6 +4,7 @@ import { buildScene, VIEWBOX } from './scene.js'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 let rendererCount = 0
+const nowMs = () => (globalThis.performance && typeof globalThis.performance.now === 'function' ? globalThis.performance.now() : Date.now())
 const escapeXml = value => String(value)
   .replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;')
@@ -112,7 +113,7 @@ export const createMascot = (target, options = {}) => {
   let staticExpression = null
   let playing = options.autoplay !== false
   let elapsedBeforeStart = 0
-  let startedAt = globalThis.performance?.now?.() ?? Date.now()
+  let startedAt = nowMs()
   let bridge = null
   let frameId = 0
   let destroyed = false
@@ -225,7 +226,7 @@ export const createMascot = (target, options = {}) => {
 
   return {
     element: renderer.svg,
-    play(nextAnimation, timestamp = globalThis.performance?.now?.() ?? Date.now()) {
+    play(nextAnimation, timestamp = nowMs()) {
       if (!definition.animations[nextAnimation]) throw new Error(`Unknown animation: ${nextAnimation}`)
       const from = render(timestamp).pose
       animationKey = nextAnimation
@@ -237,7 +238,7 @@ export const createMascot = (target, options = {}) => {
       restartFrames(timestamp)
       return this
     },
-    setExpression(expressionKey, timestamp = globalThis.performance?.now?.() ?? Date.now()) {
+    setExpression(expressionKey, timestamp = nowMs()) {
       if (!definition.expressions[expressionKey]) throw new Error(`Unknown expression: ${expressionKey}`)
       const from = render(timestamp).pose
       staticExpression = expressionKey
@@ -248,21 +249,21 @@ export const createMascot = (target, options = {}) => {
       restartFrames(timestamp)
       return this
     },
-    pause(timestamp = globalThis.performance?.now?.() ?? Date.now()) {
+    pause(timestamp = nowMs()) {
       if (!playing) return this
       elapsedBeforeStart += timestamp - startedAt
       playing = false
       restartFrames(timestamp)
       return this
     },
-    resume(timestamp = globalThis.performance?.now?.() ?? Date.now()) {
+    resume(timestamp = nowMs()) {
       if (playing || staticExpression) return this
       startedAt = timestamp
       playing = true
       restartFrames(timestamp)
       return this
     },
-    setDefinition(nextDefinition, timestamp = globalThis.performance?.now?.() ?? Date.now()) {
+    setDefinition(nextDefinition, timestamp = nowMs()) {
       const result = validateDefinition(nextDefinition)
       if (!result.ok) throw new Error(result.errors.join('\n'))
       const from = render(timestamp).pose
@@ -275,7 +276,7 @@ export const createMascot = (target, options = {}) => {
       restartFrames(timestamp)
       return this
     },
-    setLookTarget(target, timestamp = globalThis.performance?.now?.() ?? Date.now()) {
+    setLookTarget(target, timestamp = nowMs()) {
       const x = Number.isFinite(target?.x) ? Math.max(-1, Math.min(1, target.x)) : 0
       const y = Number.isFinite(target?.y) ? Math.max(-1, Math.min(1, target.y)) : 0
       lookTarget = { x, y }
@@ -284,7 +285,7 @@ export const createMascot = (target, options = {}) => {
       restartFrames(timestamp)
       return this
     },
-    clearLookTarget(timestamp = globalThis.performance?.now?.() ?? Date.now()) {
+    clearLookTarget(timestamp = nowMs()) {
       lookTarget = { x: 0, y: 0 }
       lookFollowing = false
       lookActive = true
