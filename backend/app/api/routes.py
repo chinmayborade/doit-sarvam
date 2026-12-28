@@ -544,7 +544,7 @@ async def celebrate_completed_focus_task(
                 {"role": "user", "content": "Task completed!"},
             ],
             temperature=0.5,
-            max_tokens=160,
+            max_tokens=90,
             reasoning_effort=None,
             model="sarvam-105b-conversations",
         )
@@ -556,6 +556,7 @@ async def celebrate_completed_focus_task(
         )
 
     audio_b64: Optional[str] = None
+    content_type = "audio/wav"
     if body.include_audio and settings.is_sarvam_configured and message:
         try:
             tts = await client.synthesize_speech(
@@ -574,6 +575,7 @@ async def celebrate_completed_focus_task(
         actual_minutes=body.actual_minutes,
         planned_minutes=body.planned_minutes,
         audio_base64=audio_b64,
+        content_type=content_type,
     )
 
 
@@ -715,6 +717,39 @@ async def speak_response(
         return VoiceSpeakResponse(audio_base64=audios[0], content_type="audio/wav")
     except SarvamServiceError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+
+@router.post("/voice/speak/stream")
+async def speak_voice_stream(
+    body: VoiceSpeakRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> StreamingResponse:
+    """Low-latency binary MP3 stream via Sarvam Bulbul v4 Flash (/text-to-speech/stream)."""
+    client = SarvamClient(settings)
+
+    async def audio_chunks():
+        try:
+            async for chunk in client.stream_speech(
+                text=body.text,
+                language_code=body.language_code,
+                speaker=body.speaker,
+                coach_persona=body.coach_persona,
+            ):
+                yield chunk
+        except SarvamServiceError:
+            res = await client.synthesize_speech(
+                text=body.text,
+                language_code=body.language_code,
+                speaker=body.speaker,
+                coach_persona=body.coach_persona,
+            )
+            audios = res.get("audios") or []
+            if audios:
+                import base64
+                yield base64.b64decode(audios[0])
+
+    return StreamingResponse(audio_chunks(), media_type="audio/mpeg")
 
 
 # ----------------------------------------------------------------------------

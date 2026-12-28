@@ -352,6 +352,26 @@ export function useDoitMutations() {
   });
 
   const finishFocus = useMutation({
+    onMutate: async ({
+      markTaskCompleted = false,
+      markTaskBlocked = false,
+    }: {
+      sessionId: string;
+      markTaskCompleted?: boolean;
+      markTaskBlocked?: boolean;
+    }) => {
+      const prevActive = qc.getQueryData<FocusSession | null>(['focus-active']);
+      qc.setQueryData(['focus-active'], null);
+      if (prevActive?.task_id && (markTaskCompleted || markTaskBlocked)) {
+        qc.setQueryData<Task[]>(['tasks'], (old) =>
+          (old || []).map((t) =>
+            t.id === prevActive.task_id
+              ? { ...t, status: markTaskCompleted ? 'completed' : 'blocked' }
+              : t
+          )
+        );
+      }
+    },
     mutationFn: async ({
       sessionId,
       markTaskCompleted = false,

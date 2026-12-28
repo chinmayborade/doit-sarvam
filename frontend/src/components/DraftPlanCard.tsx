@@ -34,7 +34,7 @@ export const DraftPlanCard: React.FC<Props> = ({
   };
 
   return (
-    <div className="mt-3 w-full max-w-[600px] glass-inner rounded-2xl p-4 border border-[#F8E074]/40 flex flex-col gap-3">
+    <div className="mt-3 w-full max-w-[700px] glass-inner rounded-2xl p-5 border border-[#F8E074]/40 flex flex-col gap-3.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           {approved || viewMode === 'nodes' ? (
@@ -87,6 +87,12 @@ export const DraftPlanCard: React.FC<Props> = ({
           </span>
         </div>
       </div>
+
+      {!approved && (
+        <div className="text-xs text-[#F8E074]/95 bg-[#F8E074]/10 border border-[#F8E074]/25 rounded-xl px-3.5 py-2">
+          Step 2: Review your node plan below (switch to <strong>Edit</strong> to tweak any step or duration), then click <strong>Approve &amp; Save Plan</strong> to launch Focus Mode.
+        </div>
+      )}
 
       {(initialPlan.conflict_note || exceedsBudget) && (
         <div className="flex items-start gap-2 text-xs text-amber-200 bg-amber-500/15 border border-amber-300/25 rounded-xl px-3 py-2">

@@ -67,10 +67,25 @@ class AgentOrchestrator:
         messages: list[dict[str, Any]] = [{"role": "system", "content": system_content}]
 
         if conversation_id:
-            recent = self.repo.get_recent_messages(conversation_id, limit=12)
+            recent = self.repo.get_recent_messages(conversation_id, limit=20)
             for m in recent:
                 if m["role"] in ("user", "assistant"):
-                    messages.append({"role": m["role"], "content": m["content"]})
+                    content = m["content"]
+                    # Preserve drafted plan context across turns so DOIT remembers prior structure & subjects
+                    meta = m.get("metadata") or {}
+                    draft = meta.get("draft_plan") if isinstance(meta, dict) else None
+                    if m["role"] == "assistant" and isinstance(draft, dict) and draft.get("title"):
+                        step_titles = [
+                            t.get("title", "")
+                            for t in (draft.get("tasks") or [])[:8]
+                            if isinstance(t, dict)
+                        ]
+                        content = (
+                            f"{content}\n[Drafted plan context: '{draft.get('title')}' "
+                            f"({draft.get('duration_label') or draft.get('horizon_type') or 'plan'}) — "
+                            f"steps: {', '.join(step_titles)}]"
+                        )
+                    messages.append({"role": m["role"], "content": content})
 
         messages.append({"role": "user", "content": user_message})
         return messages

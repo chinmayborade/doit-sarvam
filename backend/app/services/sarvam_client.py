@@ -63,6 +63,20 @@ class SarvamServiceError(Exception):
     pass
 
 
+_SHARED_HTTP_CLIENT: Optional[httpx.AsyncClient] = None
+
+
+def _get_http_client() -> httpx.AsyncClient:
+    """Reuse a single pooled AsyncClient so TTS/Chat skip repeated TCP+TLS handshakes."""
+    global _SHARED_HTTP_CLIENT
+    if _SHARED_HTTP_CLIENT is None or _SHARED_HTTP_CLIENT.is_closed:
+        _SHARED_HTTP_CLIENT = httpx.AsyncClient(
+            timeout=httpx.Timeout(45.0, connect=10.0),
+            limits=httpx.Limits(max_keepalive_connections=10, max_connections=20),
+        )
+    return _SHARED_HTTP_CLIENT
+
+
 class SarvamClient:
     """Async client for Sarvam AI (sarvam-105b, saaras:v4, bulbul:v4-flash)."""
 
@@ -202,19 +216,65 @@ class SarvamClient:
             "language_code": tts_lang,
             "model": self.settings.sarvam_tts_model,
             "speaker": resolved_speaker,
+            "pace": 1.05,
             "enable_preprocessing": True,
         }
-        async with httpx.AsyncClient(timeout=45.0) as client:
-            resp = await client.post(
-                f"{self.base_url}/text-to-speech",
-                headers=self._headers(json_body=True),
-                json=payload,
+        client = _get_http_client()
+        resp = await client.post(
+            f"{self.base_url}/text-to-speech",
+            headers=self._headers(json_body=True),
+            json=payload,
+        )
+        if resp.status_code >= 400:
+            raise SarvamServiceError(
+                f"Sarvam TTS request failed ({resp.status_code}): {resp.text[:200]}"
             )
+        return resp.json()
+
+    async def stream_speech(
+        self,
+        text: str,
+        language_code: str = "hinglish",
+        speaker: Optional[str] = None,
+        coach_persona: str = "hinglish_buddy",
+    ):
+        """
+        Low-latency HTTP binary MP3 stream via Sarvam POST /text-to-speech/stream.
+        ~10x smaller payload than base64 WAV + starts streaming immediately.
+        """
+        key = language_code.lower()
+        if key in ("hi-en", "codemix"):
+            key = "hinglish"
+        persona_map = COACH_PERSONA_SPEAKERS.get(coach_persona, V4_PERSONA_BY_LANGUAGE)
+        tts_lang, default_persona = persona_map.get(
+            key, V4_PERSONA_BY_LANGUAGE.get(key, (language_code, "simran_enhi_customer"))
+        )
+        resolved_speaker = speaker if (speaker and "_" in speaker) else default_persona
+
+        payload = {
+            "text": text[:1500],
+            "target_language_code": tts_lang,
+            "model": self.settings.sarvam_tts_model,
+            "speaker": resolved_speaker,
+            "pace": 1.05,
+            "output_audio_codec": "mp3",
+            "enable_preprocessing": True,
+        }
+        client = _get_http_client()
+        async with client.stream(
+            "POST",
+            f"{self.base_url}/text-to-speech/stream",
+            headers=self._headers(json_body=True),
+            json=payload,
+        ) as resp:
             if resp.status_code >= 400:
+                err_body = (await resp.aread()).decode("utf-8", errors="ignore")
                 raise SarvamServiceError(
-                    f"Sarvam TTS request failed ({resp.status_code}): {resp.text[:200]}"
+                    f"Sarvam TTS stream failed ({resp.status_code}): {err_body[:200]}"
                 )
-            return resp.json()
+            async for chunk in resp.aiter_bytes(chunk_size=4096):
+                if chunk:
+                    yield chunk
 
     async def decide(
         self,

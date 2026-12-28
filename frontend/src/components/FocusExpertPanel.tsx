@@ -73,7 +73,6 @@ export const FocusExpertPanel: React.FC<Props> = ({
   const [messages, setMessages] = useState<ExpertMessage[]>([]);
   const [input, setInput] = useState('');
   const [asking, setAsking] = useState(false);
-  const [runtime, setRuntime] = useState<string>('sarvam-managed-agent');
   const [resources, setResources] = useState<ResourcesData | null>(null);
   const [loadingRes, setLoadingRes] = useState(false);
   const [pipecatReady, setPipecatReady] = useState(false);
@@ -184,7 +183,6 @@ export const FocusExpertPanel: React.FC<Props> = ({
         language,
         coach_persona: coachPersona,
       });
-      if (res.runtime) setRuntime(res.runtime);
       setMessages((prev) => [
         ...prev,
         { id: crypto.randomUUID(), role: 'assistant', content: res.answer },
@@ -268,14 +266,7 @@ export const FocusExpertPanel: React.FC<Props> = ({
           </div>
           <div className="min-w-0">
             <h2 className="text-base font-bold text-white truncate">Topic Expert Voice Agent</h2>
-            <p className="text-xs text-white/60 truncate">
-              {pipecatReady
-                ? 'Pipecat · Saaras v4 · 105B · Bulbul v4'
-                : runtime === 'sarvam-managed-agent'
-                  ? 'Sarvam Voice + Managed Agent'
-                  : 'Sarvam Voice Tutor'}{' '}
-              {task ? `· ${task.title}` : ''}
-            </p>
+            {task && <p className="text-xs text-white/60 truncate">{task.title}</p>}
           </div>
         </div>
 
@@ -493,17 +484,6 @@ export const FocusExpertPanel: React.FC<Props> = ({
 
             {(samvaad.error || tutorVoice.voiceError) && (
               <p className="text-[11px] text-rose-300">{samvaad.error || tutorVoice.voiceError}</p>
-            )}
-
-            {pipecatReady ? (
-              <p className="text-[10px] text-white/50 max-w-xs">
-                Real-time Pipecat pipeline: Saaras v4 auto-detect STT → Sarvam 105B → Bulbul v4
-                Flash.
-              </p>
-            ) : (
-              <p className="text-[10px] text-white/50 max-w-xs">
-                Using Sarvam Voice Tutor (Saaras v4 + Bulbul v4).
-              </p>
             )}
           </div>
 

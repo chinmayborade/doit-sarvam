@@ -46,3 +46,20 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   }
   return res.json() as Promise<T>;
 }
+
+export async function apiFetchBlob(path: string, init: RequestInit = {}): Promise<Blob> {
+  const headers = new Headers(init.headers);
+  if (!headers.has('Content-Type') && !(init.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json');
+  }
+  const profile = getStoredProfile();
+  if (profile) {
+    headers.set('X-User-Id', profile.id);
+    headers.set('X-User-Name', encodeURIComponent(profile.name));
+  }
+  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  if (!res.ok) {
+    throw new Error(`Request failed (${res.status})`);
+  }
+  return res.blob();
+}

@@ -650,7 +650,7 @@ export const OverviewPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setShowAddModal(true)}
+            onClick={() => navigate('/assistant')}
             className="bg-white text-[#2F313E] hover:bg-[#F8E074] transition font-semibold text-sm px-5 py-2.5 rounded-full shadow-lg flex items-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, apiFetchBlob } from '../lib/api';
 import type { CoachPersona, SupportedLanguage } from '../context/PreferencesContext';
 
 interface UseVoiceOptions {
@@ -23,6 +23,7 @@ export function useVoice({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCacheRef = useRef<Map<string, string>>(new Map());
 
   const startRecording = useCallback(async () => {
     setVoiceError(null);
@@ -133,18 +134,22 @@ export function useVoice({
 
       setIsSpeaking(true);
       try {
-        const res = await apiFetch<{ audio_base64: string; content_type: string }>(
-          '/api/voice/speak',
-          {
+        const snippet = clean.slice(0, 500);
+        const cacheKey = `${language}:${coachPersona}:${snippet}`;
+        let audioUrl = audioCacheRef.current.get(cacheKey);
+        if (!audioUrl) {
+          const blob = await apiFetchBlob('/api/voice/speak/stream', {
             method: 'POST',
             body: JSON.stringify({
-              text: clean.slice(0, 500),
+              text: snippet,
               language_code: language,
               coach_persona: coachPersona,
             }),
-          }
-        );
-        const audio = new Audio(`data:${res.content_type};base64,${res.audio_base64}`);
+          });
+          audioUrl = URL.createObjectURL(blob);
+          audioCacheRef.current.set(cacheKey, audioUrl);
+        }
+        const audio = new Audio(audioUrl);
         audioRef.current = audio;
         audio.onended = () => setIsSpeaking(false);
         audio.onerror = () => setIsSpeaking(false);

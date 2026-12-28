@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { FileText, Mic, MicOff, Paperclip, Send, Volume2, VolumeX, Wrench, X } from 'lucide-react';
+import { FileText, Mic, MicOff, Paperclip, RotateCcw, Send, Volume2, VolumeX, Wrench, X, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { LANGUAGE_OPTIONS, usePreferences, type SupportedLanguage } from '../context/PreferencesContext';
 import { doitApi } from '../lib/doitApi';
@@ -44,26 +44,76 @@ function buildPreviewPlan(prompt: string): DraftPlan {
   };
 }
 
+const THREAD_STORAGE_KEY = 'doit_assistant_thread_v1';
+
+function createWelcomeMessage(name?: string): ChatMessage {
+  const greeting = name ? `Welcome, ${name}!` : 'Welcome to DOIT!';
+  return {
+    id: 'welcome',
+    role: 'assistant',
+    content:
+      `${greeting}\n\nTell me what you want to achieve and your timeframe (hours, days, weeks, or months) by typing or tapping the mic. I will ask a quick clarifying question if needed, then build a visual node plan for your approval.`,
+    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  };
+}
+
 export const AssistantPage: React.FC = () => {
   const navigate = useNavigate();
-  const { isDemoMode } = useAuth();
+  const { isDemoMode, displayName } = useAuth();
   const { language, setLanguage, coachPersona, voiceAutoPlay } = usePreferences();
   const { approvePlan } = useDoitMutations();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [conversationId, setConversationId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      content:
-        'Describe your goal, deadline, and available time in English, Hinglish, Hindi, or Marathi — by typing or tapping the mic. I will turn it into an approval-gated execution plan.',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    },
-  ]);
+  const [conversationId, setConversationId] = useState<string | null>(() => {
+    try {
+      const raw = sessionStorage.getItem(THREAD_STORAGE_KEY);
+      if (raw) return (JSON.parse(raw) as { conversationId?: string | null }).conversationId ?? null;
+    } catch {
+      // ignore
+    }
+    return null;
+  });
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    try {
+      const raw = sessionStorage.getItem(THREAD_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { messages?: ChatMessage[] };
+        if (Array.isArray(parsed.messages) && parsed.messages.length > 0) return parsed.messages;
+      }
+    } catch {
+      // ignore
+    }
+    return [createWelcomeMessage(displayName)];
+  });
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [handoffNotice, setHandoffNotice] = useState<string | null>(null);
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const docInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Persist active thread in sessionStorage so tab switching never loses context
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        THREAD_STORAGE_KEY,
+        JSON.stringify({ conversationId, messages: messages.slice(-24) })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [conversationId, messages]);
+
+  const handleNewChat = () => {
+    setConversationId(null);
+    setMessages([createWelcomeMessage(displayName)]);
+    setInput('');
+    setAttachedFile(null);
+    setHandoffNotice(null);
+    try {
+      sessionStorage.removeItem(THREAD_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  };
 
   const handleSelectFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -243,8 +293,11 @@ export const AssistantPage: React.FC = () => {
     setMessages((prev) =>
       prev.map((m) => (m.id === messageId ? { ...m, plan_approved: true } : m))
     );
+    setHandoffNotice(`Plan "${editedPlan.title}" saved! Opening Focus Mode...`);
     const firstTaskId = saved?.tasks?.[0]?.id;
-    navigate(firstTaskId ? `/focus?taskId=${firstTaskId}&ready=1` : '/focus?ready=1');
+    window.setTimeout(() => {
+      navigate(firstTaskId ? `/focus?taskId=${firstTaskId}&ready=1` : '/focus?ready=1');
+    }, 550);
   };
 
   const mascotMood: DoitMascotMood = isRecording
@@ -269,11 +322,14 @@ export const AssistantPage: React.FC = () => {
             : 'Sarvam 105B · Saaras v4 · Bulbul v4 Flash';
 
   const lastAssistantId = [...messages].reverse().find((m) => m.role === 'assistant')?.id;
+  const hasDraft = messages.some((m) => Boolean(m.draft_plan));
+  const hasApproved = messages.some((m) => Boolean(m.plan_approved));
+  const currentStep = hasApproved ? 3 : hasDraft ? 2 : 1;
 
   return (
     <div className="glass-panel rounded-[28px] p-5 sm:p-7 flex flex-col h-[calc(100dvh-132px)] sm:h-[calc(100dvh-120px)] min-h-[560px]">
-      {/* Header with Language Switcher & Voice Stop */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+      {/* Header with Language Switcher, New Chat & Voice Stop */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-white">DOIT Execution Agent</h1>
           <p className="text-sm text-white/65">{mascotStatusLabel}</p>
@@ -284,16 +340,24 @@ export const AssistantPage: React.FC = () => {
             <button
               type="button"
               onClick={stopSpeaking}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold px-3.5 py-2 rounded-full bg-rose-400/20 border border-rose-300/35 text-rose-100 cursor-pointer"
+              className="inline-flex items-center gap-2 text-sm sm:text-base font-semibold px-4 py-2.5 rounded-full bg-rose-400/20 border border-rose-300/35 text-rose-100 cursor-pointer"
             >
               <VolumeX className="w-4 h-4" /> Stop Audio
             </button>
           )}
+          <button
+            type="button"
+            onClick={handleNewChat}
+            title="Start a fresh planning chat"
+            className="glass-pill text-white/90 hover:bg-white/20 text-sm sm:text-base font-semibold px-5 py-2.5 rounded-full flex items-center gap-2 transition cursor-pointer"
+          >
+            <RotateCcw className="w-4 h-4" /> New Chat
+          </button>
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
             aria-label="Select language"
-            className="bg-[#343644] text-white text-sm font-semibold rounded-full px-4 py-2 border border-white/15 focus:outline-none cursor-pointer"
+            className="bg-[#343644] text-white text-sm sm:text-base font-semibold rounded-full px-5 py-2.5 border border-white/15 focus:outline-none cursor-pointer"
           >
             {LANGUAGE_OPTIONS.map((opt) => (
               <option key={opt.code} value={opt.code}>
@@ -303,6 +367,42 @@ export const AssistantPage: React.FC = () => {
           </select>
         </div>
       </div>
+
+      {/* Clear 3-Step Planning Flow Guide */}
+      <div className="flex flex-wrap items-center gap-2 py-2.5 border-b border-white/10 text-xs">
+        {[
+          { num: 1, label: 'Clarify Goal' },
+          { num: 2, label: 'Review Node Plan' },
+          { num: 3, label: 'Approve & Focus' },
+        ].map((step, idx) => {
+          const active = currentStep === step.num;
+          const completed = currentStep > step.num;
+          return (
+            <React.Fragment key={step.num}>
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold transition ${
+                  active
+                    ? 'bg-[#F8E074] text-[#2B2D3A]'
+                    : completed
+                      ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30'
+                      : 'bg-white/10 text-white/60'
+                }`}
+              >
+                <span>{step.num}.</span>
+                <span>{step.label}</span>
+              </span>
+              {idx < 2 && <span className="text-white/35">→</span>}
+            </React.Fragment>
+          );
+        })}
+      </div>
+
+      {handoffNotice && (
+        <div className="mt-3 glass-inner rounded-2xl px-4 py-2.5 border border-emerald-300/40 text-sm text-emerald-200 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{handoffNotice}</span>
+        </div>
+      )}
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto py-5 flex flex-col gap-4 pr-1">

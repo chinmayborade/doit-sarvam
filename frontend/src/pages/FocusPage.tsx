@@ -30,7 +30,7 @@ export const FocusPage: React.FC = () => {
   const navigate = useNavigate();
   const { isDemoMode } = useAuth();
   const { language, coachPersona } = usePreferences();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { data: tasks = [] } = useTasks();
   const { data: plans = [] } = usePlans();
   const { data: activeSession } = useActiveFocus();
@@ -66,8 +66,15 @@ export const FocusPage: React.FC = () => {
   const [isCelebrating, setIsCelebrating] = useState(false);
 
   const activeTask = useMemo(() => {
-    const id = activeSession?.task_id || selectedTaskId || queryTaskId || unfinishedTasks[0]?.id;
-    return tasks.find((t) => t.id === id) ?? unfinishedTasks[0] ?? null;
+    if (activeSession?.task_id) {
+      return tasks.find((t) => t.id === activeSession.task_id) ?? unfinishedTasks[0] ?? null;
+    }
+    const candidateId = selectedTaskId || queryTaskId;
+    if (candidateId) {
+      const found = unfinishedTasks.find((t) => t.id === candidateId);
+      if (found) return found;
+    }
+    return unfinishedTasks[0] ?? null;
   }, [activeSession, selectedTaskId, queryTaskId, tasks, unfinishedTasks]);
 
   // Reset extra minutes when switching to a different task
@@ -250,16 +257,28 @@ export const FocusPage: React.FC = () => {
     const completedPlanned = plannedMinutes;
     const fallbackActual = Math.max(1, elapsedMinutes);
     const remainingCount = Math.max(0, unfinishedTasks.length - 1);
-    const upcomingTitle = nextTask?.title ?? '';
+    const upcomingTask = nextTask;
+    const upcomingTitle = upcomingTask?.title ?? '';
 
-    const finished = await finishFocus.mutateAsync({
+    // Instantly auto-advance Focus Mode & Topic Expert to the next task (0ms UI lag!)
+    setExtraMinutes(0);
+    setPaused(true);
+    setSelectedTaskId(upcomingTask?.id ?? '');
+    if (queryTaskId) {
+      setSearchParams({}, { replace: true });
+    }
+
+    // Finish session and trigger spoken celebration concurrently
+    const finishPromise = finishFocus.mutateAsync({
       sessionId: activeSession.id,
       markTaskCompleted: true,
     });
-    const actualMinutes = Math.max(1, finished?.actual_minutes || fallbackActual);
 
     setIsCelebrating(true);
     try {
+      const finished = await finishPromise;
+      const actualMinutes = Math.max(1, finished?.actual_minutes || fallbackActual);
+
       if (isDemoMode) {
         setCelebration({
           taskTitle: completedTitle,
@@ -290,8 +309,8 @@ export const FocusPage: React.FC = () => {
     } catch {
       setCelebration({
         taskTitle: completedTitle,
-        message: `Great work! You stayed focused for ${actualMinutes} minutes and completed "${completedTitle}".`,
-        actualMinutes,
+        message: `Great work! You stayed focused for ${fallbackActual} minutes and completed "${completedTitle}".`,
+        actualMinutes: fallbackActual,
         plannedMinutes: completedPlanned,
       });
     } finally {
@@ -391,7 +410,7 @@ export const FocusPage: React.FC = () => {
       >
         <div
           className={`${
-            showSidePanel ? 'xl:col-span-7' : 'xl:col-span-12'
+            showSidePanel ? 'order-1 xl:order-2 xl:col-span-7' : 'xl:col-span-12'
           } glass-panel rounded-[28px] p-6 sm:p-10 flex flex-col items-center justify-center text-center min-h-[560px] gap-5 relative overflow-hidden`}
         >
           {/* Top Status + Fullscreen Trigger */}
@@ -605,9 +624,9 @@ export const FocusPage: React.FC = () => {
           )}
         </div>
 
-        {/* Dynamically Spawned Task-Expert Voice Agent & Web Resource Finder */}
+        {/* Dynamically Spawned Task-Expert Voice Agent & Web Resource Finder (Left on desktop) */}
         {showSidePanel && (
-          <div className="xl:col-span-5">
+          <div className="order-2 xl:order-1 xl:col-span-5">
             <FocusExpertPanel
               task={activeTask}
               planGoal={activePlanGoal}
