@@ -9,12 +9,13 @@ settings = get_settings()
 app = FastAPI(
     title="DOIT - AI Backend",
     description="AI-powered Personal Execution Agent powered by Sarvam AI & Supabase",
-    version="0.1.0",
+    version="1.0.0",
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
