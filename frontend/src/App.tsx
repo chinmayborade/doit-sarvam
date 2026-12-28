@@ -14,6 +14,45 @@ import { AuthPage } from './pages/AuthPage';
 
 const queryClient = new QueryClient();
 
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-dvh flex items-center justify-center p-6">
+          <div className="glass-panel rounded-[28px] p-6 max-w-md w-full flex flex-col gap-3 text-center">
+            <h2 className="text-lg font-bold text-white">Something went wrong</h2>
+            <p className="text-xs text-white/75 break-words">{this.state.error.message}</p>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  sessionStorage.clear();
+                } catch {
+                  // ignore
+                }
+                window.location.href = '/';
+              }}
+              className="mt-1 bg-[#F8E074] text-[#2F313E] font-semibold text-xs py-2.5 px-5 rounded-full cursor-pointer"
+            >
+              Reload DOIT
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const ProtectedRoutes: React.FC = () => {
   const { user, loading, isDemoMode } = useAuth();
 
@@ -46,15 +85,17 @@ const ProtectedRoutes: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <QueryClientProvider client={queryClient}>
-      <PreferencesProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <ProtectedRoutes />
-          </BrowserRouter>
-        </AuthProvider>
-      </PreferencesProvider>
-    </QueryClientProvider>
+    <AppErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <PreferencesProvider>
+          <AuthProvider>
+            <BrowserRouter>
+              <ProtectedRoutes />
+            </BrowserRouter>
+          </AuthProvider>
+        </PreferencesProvider>
+      </QueryClientProvider>
+    </AppErrorBoundary>
   );
 };
 
