@@ -16,7 +16,6 @@ import {
   Target,
   BarChart3,
   Bot,
-  Smile,
   GripVertical,
   LayoutGrid,
   RotateCcw,
@@ -36,27 +35,25 @@ import { FocusHeatmapWidget } from '../components/FocusHeatmapWidget';
 import { FocusHeatmapModal } from '../components/FocusHeatmapModal';
 import type { TaskPriority } from '../types/doit';
 
-type WidgetId = 'assistant' | 'schedule' | 'current_plan' | 'productivity' | 'momentum' | 'heatmap';
+type WidgetId = 'assistant' | 'schedule' | 'current_plan' | 'productivity' | 'heatmap';
 
 const DEFAULT_WIDGET_ORDER: WidgetId[] = [
   'assistant',
   'schedule',
   'current_plan',
   'productivity',
-  'momentum',
   'heatmap',
 ];
 
 const WIDGET_COL_SPAN: Record<WidgetId, string> = {
   assistant: 'lg:col-span-5 xl:col-span-5',
   schedule: 'lg:col-span-7 xl:col-span-7',
-  current_plan: 'lg:col-span-5 xl:col-span-4',
-  productivity: 'lg:col-span-7 xl:col-span-5',
-  momentum: 'lg:col-span-12 xl:col-span-3',
+  current_plan: 'lg:col-span-5 xl:col-span-5',
+  productivity: 'lg:col-span-7 xl:col-span-7',
   heatmap: 'lg:col-span-12 xl:col-span-12',
 };
 
-const LAYOUT_STORAGE_KEY = 'doit_overview_layout_v2';
+const LAYOUT_STORAGE_KEY = 'doit_overview_layout_v3';
 
 export const OverviewPage: React.FC = () => {
   const { displayName } = useAuth();
@@ -192,13 +189,6 @@ export const OverviewPage: React.FC = () => {
     if (hr < 17) return 'Good Afternoon';
     return 'Good Evening';
   };
-
-  const statusMessage =
-    completionPct >= 100 && totalCount > 0
-      ? { headline: 'All done today!', sub: 'Amazing execution.' }
-      : completionPct >= 40
-        ? { headline: "You're on track!", sub: 'Keep going!' }
-        : { headline: 'Start small!', sub: 'One focus block at a time.' };
 
   const renderWidget = (id: WidgetId) => {
     const isSelected = selectedWidget === id;
@@ -573,36 +563,19 @@ export const OverviewPage: React.FC = () => {
       );
     }
 
-    if (id === 'heatmap') {
-      return (
-        <div
-          key={id}
-          {...wrapperProps}
-          className={`${WIDGET_COL_SPAN[id]} glass-panel rounded-[26px] p-5 flex flex-col gap-3 transition-all ${ringClass}`}
-        >
-          {arrangeBar}
-          <FocusHeatmapWidget
-            sessions={sessions}
-            arrangeMode={arrangeMode}
-            onExpand={() => setShowHeatmapModal(true)}
-          />
-        </div>
-      );
-    }
-
-    // momentum
+    // heatmap
     return (
       <div
         key={id}
         {...wrapperProps}
-        className={`${WIDGET_COL_SPAN[id]} glass-panel rounded-[26px] p-5 flex flex-col justify-center items-center text-center gap-2.5 bg-gradient-to-br from-[#F8E074]/18 to-transparent transition-all ${ringClass}`}
+        className={`${WIDGET_COL_SPAN[id]} glass-panel rounded-[26px] p-5 flex flex-col gap-3 transition-all ${ringClass}`}
       >
-        {arrangeBar && <div className="w-full">{arrangeBar}</div>}
-        <div className="w-11 h-11 rounded-full bg-[#F8E074]/25 text-[#F8E074] flex items-center justify-center">
-          <Smile className="w-6 h-6" />
-        </div>
-        <h3 className="text-lg font-bold text-white leading-snug">{statusMessage.headline}</h3>
-        <p className="text-xs text-white/75">{statusMessage.sub}</p>
+        {arrangeBar}
+        <FocusHeatmapWidget
+          sessions={sessions}
+          arrangeMode={arrangeMode}
+          onExpand={() => setShowHeatmapModal(true)}
+        />
       </div>
     );
   };
