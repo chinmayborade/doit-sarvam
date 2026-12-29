@@ -307,8 +307,8 @@ export const LayoutShell: React.FC = () => {
                     />
                     <div
                       className={`absolute right-0 mt-2 w-48 rounded-2xl p-2 z-50 flex flex-col gap-1 backdrop-blur-xl border shadow-2xl ${
-                        theme === 'light'
-                          ? 'bg-white/95 border-slate-300/60'
+                        theme === 'dark'
+                          ? 'bg-[#0b0c10]/95 border-white/15'
                           : 'bg-[#2E303D]/95 border-white/20'
                       }`}
                     >

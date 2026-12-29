@@ -120,7 +120,7 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     document.documentElement.setAttribute('data-theme', theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'light' ? '#E7E9F2' : '#6B6E82');
+      meta.setAttribute('content', theme === 'light' ? '#6B6E82' : '#000000');
     }
   }, [theme]);
 
