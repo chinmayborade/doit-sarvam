@@ -11,10 +11,18 @@ import { DoitMascot, type DoitMascotMood } from '../components/DoitMascot';
 import type { ChatMessage, DraftPlan } from '../types/doit';
 
 const suggestedPrompts = [
-  'Yaar mujhe 2 hours mein resume update aur interview prep karna hai, plan bana do',
-  'I have 3 hours today: update my resume, prep for an interview, and finish project docs.',
-  'I am stuck on a hard coding bug and losing momentum. Help me replan.',
-  'मला आज 2 तासांत प्रोजेक्ट डॉक्युमेंटेशन पूर्ण करायचे आहे, प्लॅन बनव.',
+  {
+    label: 'Plan 2 hrs today (Hinglish)',
+    prompt: 'Yaar mujhe 2 hours mein resume update aur interview prep karna hai, plan bana do',
+  },
+  {
+    label: '1-week study roadmap',
+    prompt: 'Help me build a 1-week study roadmap for my upcoming exams.',
+  },
+  {
+    label: "I'm stuck — help replan",
+    prompt: 'I am stuck on a hard task and losing momentum. Help me replan.',
+  },
 ];
 
 function buildPreviewPlan(prompt: string): DraftPlan {
@@ -89,6 +97,13 @@ export const AssistantPage: React.FC = () => {
   const [handoffNotice, setHandoffNotice] = useState<string | null>(null);
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const docInputRef = useRef<HTMLInputElement | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (messages.length > 1 || loading) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages.length, loading]);
 
   // Persist active thread in sessionStorage so tab switching never loses context
   useEffect(() => {
@@ -327,37 +342,68 @@ export const AssistantPage: React.FC = () => {
   const currentStep = hasApproved ? 3 : hasDraft ? 2 : 1;
 
   return (
-    <div className="glass-panel rounded-[28px] p-5 sm:p-7 flex flex-col h-[calc(100dvh-132px)] sm:h-[calc(100dvh-120px)] min-h-[560px]">
-      {/* Header with Language Switcher, New Chat & Voice Stop */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white">DOIT Execution Agent</h1>
-          <p className="text-sm text-white/65">{mascotStatusLabel}</p>
+    <div className="glass-panel rounded-[28px] p-4 sm:p-5 flex flex-col h-[calc(100dvh-116px)] sm:h-[calc(100dvh-104px)] min-h-[520px]">
+      {/* Compact Single-Block Header + Inline 3-Step Flow */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-white/10 shrink-0">
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-lg sm:text-xl font-bold text-white leading-tight">
+              DOIT Execution Agent
+            </h1>
+            <span className="text-xs text-white/60 hidden sm:inline">· {mascotStatusLabel}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            {[
+              { num: 1, label: 'Clarify' },
+              { num: 2, label: 'Review Plan' },
+              { num: 3, label: 'Focus' },
+            ].map((step, idx) => {
+              const active = currentStep === step.num;
+              const completed = currentStep > step.num;
+              return (
+                <React.Fragment key={step.num}>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-semibold transition ${
+                      active
+                        ? 'bg-[#F8E074] text-[#2B2D3A]'
+                        : completed
+                          ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30'
+                          : 'bg-white/10 text-white/60'
+                    }`}
+                  >
+                    <span>{step.num}.</span>
+                    <span>{step.label}</span>
+                  </span>
+                  {idx < 2 && <span className="text-white/35">→</span>}
+                </React.Fragment>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           {isSpeaking && (
             <button
               type="button"
               onClick={stopSpeaking}
-              className="inline-flex items-center gap-2 text-sm sm:text-base font-semibold px-4 py-2.5 rounded-full bg-rose-400/20 border border-rose-300/35 text-rose-100 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold px-3.5 py-2 rounded-full bg-rose-400/20 border border-rose-300/35 text-rose-100 cursor-pointer"
             >
-              <VolumeX className="w-4 h-4" /> Stop Audio
+              <VolumeX className="w-4 h-4" /> Stop
             </button>
           )}
           <button
             type="button"
             onClick={handleNewChat}
             title="Start a fresh planning chat"
-            className="glass-pill text-white/90 hover:bg-white/20 text-sm sm:text-base font-semibold px-5 py-2.5 rounded-full flex items-center gap-2 transition cursor-pointer"
+            className="glass-pill text-white/90 hover:bg-white/20 text-sm font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 transition cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4" /> New Chat
+            <RotateCcw className="w-3.5 h-3.5" /> New Chat
           </button>
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
             aria-label="Select language"
-            className="bg-[#343644] text-white text-sm sm:text-base font-semibold rounded-full px-5 py-2.5 border border-white/15 focus:outline-none cursor-pointer"
+            className="bg-[#343644] text-white text-sm font-semibold rounded-full px-4 py-2 border border-white/15 focus:outline-none cursor-pointer"
           >
             {LANGUAGE_OPTIONS.map((opt) => (
               <option key={opt.code} value={opt.code}>
@@ -368,52 +414,23 @@ export const AssistantPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Clear 3-Step Planning Flow Guide */}
-      <div className="flex flex-wrap items-center gap-2 py-2.5 border-b border-white/10 text-xs">
-        {[
-          { num: 1, label: 'Clarify Goal' },
-          { num: 2, label: 'Review Node Plan' },
-          { num: 3, label: 'Approve & Focus' },
-        ].map((step, idx) => {
-          const active = currentStep === step.num;
-          const completed = currentStep > step.num;
-          return (
-            <React.Fragment key={step.num}>
-              <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold transition ${
-                  active
-                    ? 'bg-[#F8E074] text-[#2B2D3A]'
-                    : completed
-                      ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30'
-                      : 'bg-white/10 text-white/60'
-                }`}
-              >
-                <span>{step.num}.</span>
-                <span>{step.label}</span>
-              </span>
-              {idx < 2 && <span className="text-white/35">→</span>}
-            </React.Fragment>
-          );
-        })}
-      </div>
-
       {handoffNotice && (
-        <div className="mt-3 glass-inner rounded-2xl px-4 py-2.5 border border-emerald-300/40 text-sm text-emerald-200 flex items-center gap-2">
+        <div className="mt-2.5 glass-inner rounded-2xl px-4 py-2 border border-emerald-300/40 text-sm text-emerald-200 flex items-center gap-2 shrink-0">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{handoffNotice}</span>
         </div>
       )}
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto py-5 flex flex-col gap-4 pr-1">
+      {/* Spacious Messages Viewport */}
+      <div className="flex-1 overflow-y-auto pt-3 pb-4 flex flex-col gap-4 pr-1 min-h-0">
         {messages.map((m) => (
           <div
             key={m.id}
             className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
           >
             {m.role === 'assistant' && !loading && m.id === lastAssistantId && (
-              <div className="ml-3 mb-2 z-10">
-                <DoitMascot mood={mascotMood} size={86} />
+              <div className="ml-2 mb-1.5 z-10">
+                <DoitMascot mood={mascotMood} size={68} />
               </div>
             )}
 
@@ -474,36 +491,39 @@ export const AssistantPage: React.FC = () => {
 
         {loading && (
           <div className="flex flex-col items-start">
-            <div className="ml-3 mb-2 z-10">
-              <DoitMascot mood="thinking" size={86} />
+            <div className="ml-2 mb-1.5 z-10">
+              <DoitMascot mood="thinking" size={68} />
             </div>
             <div className="glass-inner rounded-2xl px-5 py-3.5 text-sm text-white/75 animate-pulse">
               DOIT is reasoning with Sarvam 105B...
             </div>
           </div>
         )}
+        <div ref={messagesEndRef} />
       </div>
 
       {/* Voice Error Notice */}
       {voiceError && (
-        <div className="mb-2.5 text-sm text-amber-200 bg-amber-500/15 border border-amber-300/25 rounded-xl px-4 py-2.5">
+        <div className="mb-2 text-sm text-amber-200 bg-amber-500/15 border border-amber-300/25 rounded-xl px-4 py-2 shrink-0">
           {voiceError}
         </div>
       )}
 
-      {/* Suggested Prompts */}
-      <div className="flex gap-2.5 pb-3.5 overflow-x-auto">
-        {suggestedPrompts.map((prompt) => (
-          <button
-            key={prompt}
-            type="button"
-            onClick={() => void sendMessage(prompt)}
-            className="text-sm text-white/85 bg-white/10 hover:bg-white/20 border border-white/15 rounded-full px-4 py-2 transition whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {prompt}
-          </button>
-        ))}
-      </div>
+      {/* Compact Starter Chips — Auto-hide once conversation begins */}
+      {messages.length <= 1 && (
+        <div className="flex flex-wrap gap-2 pb-2.5 shrink-0">
+          {suggestedPrompts.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              onClick={() => void sendMessage(item.prompt)}
+              className="text-xs font-medium text-white/85 bg-white/10 hover:bg-white/20 border border-white/15 rounded-full px-3.5 py-1.5 transition cursor-pointer"
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Pending Attachment Preview Chip (waits for user to describe what they want) */}
       {attachedFile && (
