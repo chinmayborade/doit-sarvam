@@ -218,6 +218,7 @@ async def run_pipecat_focus_voice_session(
             voice=tts_voice,
             language=tts_lang,
             pace=0.95,
+            pitch=0.15,
             min_buffer_size=30,
         ),
         sample_rate=SAMPLE_RATE,
