@@ -13,7 +13,6 @@ import {
   ChevronDown,
   Download,
   Check,
-  Bot,
   X,
   Moon,
   Sun,
@@ -156,35 +155,8 @@ export const LayoutShell: React.FC = () => {
             </nav>
           </div>
 
-          {/* Bottom Mascot Card & Logout */}
+          {/* Bottom Logout */}
           <div className={`flex flex-col gap-3 ${sidebarCollapsed ? 'items-center w-full' : ''}`}>
-            {sidebarCollapsed ? (
-              <button
-                type="button"
-                onClick={() => navigate('/focus')}
-                title="Quick Focus"
-                className="w-11 h-11 rounded-2xl bg-[#F8E074]/20 border border-[#F8E074]/35 text-[#F8E074] hover:bg-[#F8E074] hover:text-[#2B2D3A] flex items-center justify-center transition cursor-pointer"
-              >
-                <Bot className="w-5 h-5" />
-              </button>
-            ) : (
-              <div className="glass-inner rounded-2xl p-3.5 text-center flex flex-col items-center gap-2">
-                <div className="w-11 h-11 rounded-2xl bg-[#F8E074]/20 border border-[#F8E074]/35 text-[#F8E074] flex items-center justify-center">
-                  <Bot className="w-6 h-6" />
-                </div>
-                <p className="text-xs font-semibold text-white/90 leading-snug">
-                  Let&apos;s get things done!
-                </p>
-                <button
-                  type="button"
-                  onClick={() => navigate('/focus')}
-                  className="text-[11px] font-semibold text-[#2B2D3A] bg-[#F8E074] hover:brightness-105 px-3.5 py-1 rounded-full transition cursor-pointer"
-                >
-                  Quick Focus
-                </button>
-              </div>
-            )}
-
             <button
               type="button"
               onClick={() => void signOut()}
