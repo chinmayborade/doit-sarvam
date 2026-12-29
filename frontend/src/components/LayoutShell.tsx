@@ -17,6 +17,8 @@ import {
   X,
   Moon,
   Sun,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
@@ -41,6 +43,25 @@ export const LayoutShell: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('doit_sidebar_collapsed_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('doit_sidebar_collapsed_v1', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const initials = displayName.slice(0, 2).toUpperCase();
 
@@ -60,36 +81,67 @@ export const LayoutShell: React.FC = () => {
   return (
     <div className="min-h-dvh w-full p-2.5 pb-24 sm:p-4 lg:p-6 flex justify-center">
       <div className="w-full max-w-[1440px] flex gap-5">
-        {/* Left Labeled Glassmorphic Sidebar (Desktop & Tablet) */}
-        <aside className="hidden md:flex flex-col justify-between w-[228px] shrink-0 glass-panel rounded-[28px] p-4 min-h-[calc(100dvh-3rem)]">
-          <div className="flex flex-col gap-6">
-            {/* Brand Header */}
+        {/* Left Collapsible Glassmorphic Sidebar (Desktop & Tablet) */}
+        <aside
+          className={`hidden md:flex flex-col justify-between shrink-0 glass-panel rounded-[28px] min-h-[calc(100dvh-3rem)] transition-all duration-300 ${
+            sidebarCollapsed ? 'w-[76px] p-3 items-center' : 'w-[228px] p-4'
+          }`}
+        >
+          <div className={`flex flex-col gap-6 ${sidebarCollapsed ? 'items-center w-full' : ''}`}>
+            {/* Brand Header + Collapse Toggle */}
             <div
-              onClick={() => navigate('/')}
-              className="flex items-center gap-3 px-2 pt-1 cursor-pointer"
+              className={`flex items-center pt-1 ${
+                sidebarCollapsed ? 'flex-col gap-3' : 'justify-between px-1.5'
+              }`}
             >
-              <div className="w-9 h-9 rounded-2xl bg-[#F8E074] text-[#2B2D3A] flex items-center justify-center shadow-md">
-                <Check className="w-5 h-5 stroke-[3]" />
+              <div
+                onClick={() => navigate('/')}
+                title="DOIT-AI Overview"
+                className="flex items-center gap-3 cursor-pointer"
+              >
+                <div className="w-9 h-9 rounded-2xl bg-[#F8E074] text-[#2B2D3A] flex items-center justify-center shadow-md shrink-0">
+                  <Check className="w-5 h-5 stroke-[3]" />
+                </div>
+                {!sidebarCollapsed && (
+                  <div className="leading-tight">
+                    <span className="font-bold tracking-tight text-white text-lg block">
+                      DOIT-AI
+                    </span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-white/55">
+                      Sarvam Agent
+                    </span>
+                  </div>
+                )}
               </div>
-              <div className="leading-tight">
-                <span className="font-bold tracking-tight text-white text-lg block">
-                  DOIT-AI
-                </span>
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-white/55">
-                  Sarvam Agent
-                </span>
-              </div>
+
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                className="w-8 h-8 rounded-xl hover:bg-white/15 flex items-center justify-center text-white/75 hover:text-white transition cursor-pointer shrink-0"
+              >
+                {sidebarCollapsed ? (
+                  <PanelLeftOpen className="w-4 h-4" />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4" />
+                )}
+              </button>
             </div>
 
-            {/* Labeled Nav Links */}
-            <nav className="flex flex-col gap-1.5">
+            {/* Nav Links */}
+            <nav className={`flex flex-col gap-1.5 ${sidebarCollapsed ? 'items-center w-full' : ''}`}>
               {navItems.map(({ to, label, icon: Icon, end }) => (
                 <NavLink
                   key={to}
                   to={to}
                   end={end}
+                  title={sidebarCollapsed ? label : undefined}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all ${
+                    `flex items-center rounded-2xl text-sm font-medium transition-all ${
+                      sidebarCollapsed
+                        ? 'w-11 h-11 justify-center'
+                        : 'gap-3 px-3.5 py-2.5'
+                    } ${
                       isActive
                         ? 'bg-white text-[#2F313E] font-semibold shadow-md'
                         : 'text-white/80 hover:text-white hover:bg-white/10'
@@ -97,36 +149,51 @@ export const LayoutShell: React.FC = () => {
                   }
                 >
                   <Icon className="w-[18px] h-[18px] shrink-0" />
-                  <span>{label}</span>
+                  {!sidebarCollapsed && <span>{label}</span>}
                 </NavLink>
               ))}
             </nav>
           </div>
 
-          {/* Bottom Mascot Card */}
-          <div className="flex flex-col gap-3">
-            <div className="glass-inner rounded-2xl p-3.5 text-center flex flex-col items-center gap-2">
-              <div className="w-11 h-11 rounded-2xl bg-[#F8E074]/20 border border-[#F8E074]/35 text-[#F8E074] flex items-center justify-center">
-                <Bot className="w-6 h-6" />
-              </div>
-              <p className="text-xs font-semibold text-white/90 leading-snug">
-                Let&apos;s get things done!
-              </p>
+          {/* Bottom Mascot Card & Logout */}
+          <div className={`flex flex-col gap-3 ${sidebarCollapsed ? 'items-center w-full' : ''}`}>
+            {sidebarCollapsed ? (
               <button
                 type="button"
                 onClick={() => navigate('/focus')}
-                className="text-[11px] font-semibold text-[#2B2D3A] bg-[#F8E074] hover:brightness-105 px-3.5 py-1 rounded-full transition cursor-pointer"
+                title="Quick Focus"
+                className="w-11 h-11 rounded-2xl bg-[#F8E074]/20 border border-[#F8E074]/35 text-[#F8E074] hover:bg-[#F8E074] hover:text-[#2B2D3A] flex items-center justify-center transition cursor-pointer"
               >
-                Quick Focus
+                <Bot className="w-5 h-5" />
               </button>
-            </div>
+            ) : (
+              <div className="glass-inner rounded-2xl p-3.5 text-center flex flex-col items-center gap-2">
+                <div className="w-11 h-11 rounded-2xl bg-[#F8E074]/20 border border-[#F8E074]/35 text-[#F8E074] flex items-center justify-center">
+                  <Bot className="w-6 h-6" />
+                </div>
+                <p className="text-xs font-semibold text-white/90 leading-snug">
+                  Let&apos;s get things done!
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/focus')}
+                  className="text-[11px] font-semibold text-[#2B2D3A] bg-[#F8E074] hover:brightness-105 px-3.5 py-1 rounded-full transition cursor-pointer"
+                >
+                  Quick Focus
+                </button>
+              </div>
+            )}
 
             <button
               type="button"
               onClick={() => void signOut()}
-              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-2xl text-xs font-semibold text-rose-200 bg-rose-400/12 hover:bg-rose-400/22 border border-rose-300/20 transition cursor-pointer"
+              title="Logout"
+              className={`flex items-center justify-center rounded-2xl text-xs font-semibold text-rose-200 bg-rose-400/12 hover:bg-rose-400/22 border border-rose-300/20 transition cursor-pointer ${
+                sidebarCollapsed ? 'w-11 h-11' : 'gap-2 w-full py-2.5'
+              }`}
             >
-              <LogOut className="w-3.5 h-3.5" /> Logout
+              <LogOut className="w-4 h-4 shrink-0" />
+              {!sidebarCollapsed && <span>Logout</span>}
             </button>
           </div>
         </aside>
