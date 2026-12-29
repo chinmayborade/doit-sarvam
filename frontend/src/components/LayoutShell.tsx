@@ -45,9 +45,10 @@ export const LayoutShell: React.FC = () => {
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('doit_sidebar_collapsed_v1') === '1';
+      const saved = localStorage.getItem('doit_sidebar_collapsed_v1');
+      return saved === null ? true : saved === '1';
     } catch {
-      return false;
+      return true;
     }
   });
 
