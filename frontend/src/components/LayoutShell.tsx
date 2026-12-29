@@ -134,7 +134,7 @@ export const LayoutShell: React.FC = () => {
         {/* Right Main Area: Top Header + Route Canvas */}
         <div className="flex-1 min-w-0 flex flex-col gap-5">
           {/* Top Bar */}
-          <header className="flex items-center justify-between gap-3 px-0.5">
+          <header className="relative z-30 flex items-center justify-between gap-3 px-0.5">
             {/* Mobile Brand Mark */}
             <div
               onClick={() => navigate('/')}
@@ -232,32 +232,44 @@ export const LayoutShell: React.FC = () => {
                 </button>
 
                 {menuOpen && (
-                  <div className="absolute right-0 mt-2 w-44 glass-panel rounded-2xl p-2 z-50 flex flex-col gap-1">
-                    <div className="px-3 py-1.5 border-b border-white/10">
-                      <p className="text-xs font-semibold text-white truncate">{displayName}</p>
-                      <p className="text-[10px] text-white/55">DOIT Workspace</p>
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setMenuOpen(false)}
+                    />
+                    <div
+                      className={`absolute right-0 mt-2 w-48 rounded-2xl p-2 z-50 flex flex-col gap-1 backdrop-blur-xl border shadow-2xl ${
+                        theme === 'light'
+                          ? 'bg-white/95 border-slate-300/60'
+                          : 'bg-[#2E303D]/95 border-white/20'
+                      }`}
+                    >
+                      <div className="px-3 py-1.5 border-b border-white/15">
+                        <p className="text-xs font-semibold text-white truncate">{displayName}</p>
+                        <p className="text-[10px] text-white/60">DOIT Workspace</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          navigate('/settings');
+                        }}
+                        className="text-left text-xs text-white/90 hover:bg-white/15 rounded-xl px-3 py-2 transition cursor-pointer"
+                      >
+                        Settings
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          void signOut();
+                        }}
+                        className="text-left text-xs text-rose-200 hover:bg-rose-400/20 rounded-xl px-3 py-2 flex items-center gap-1.5 transition cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5" /> Logout
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        navigate('/settings');
-                      }}
-                      className="text-left text-xs text-white/85 hover:bg-white/10 rounded-xl px-3 py-2 transition cursor-pointer"
-                    >
-                      Settings
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        void signOut();
-                      }}
-                      className="text-left text-xs text-rose-200 hover:bg-rose-400/15 rounded-xl px-3 py-2 flex items-center gap-1.5 transition cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" /> Logout
-                    </button>
-                  </div>
+                  </>
                 )}
               </div>
             </div>

@@ -48,11 +48,11 @@ const DEFAULT_WIDGET_ORDER: WidgetId[] = [
 ];
 
 const WIDGET_COL_SPAN: Record<WidgetId, string> = {
-  assistant: 'xl:col-span-5',
-  schedule: 'xl:col-span-7',
-  current_plan: 'lg:col-span-4 xl:col-span-4',
-  productivity: 'lg:col-span-5 xl:col-span-5',
-  momentum: 'lg:col-span-3 xl:col-span-3',
+  assistant: 'lg:col-span-5 xl:col-span-5',
+  schedule: 'lg:col-span-7 xl:col-span-7',
+  current_plan: 'lg:col-span-5 xl:col-span-4',
+  productivity: 'lg:col-span-7 xl:col-span-5',
+  momentum: 'lg:col-span-12 xl:col-span-3',
   heatmap: 'lg:col-span-12 xl:col-span-12',
 };
 
@@ -757,7 +757,7 @@ export const OverviewPage: React.FC = () => {
       </section>
 
       {/* Rearrangeable Bento Grid */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {widgetOrder.map((widgetId) => renderWidget(widgetId))}
       </section>
 
