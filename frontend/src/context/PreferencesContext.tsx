@@ -92,7 +92,7 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
   );
   const [voiceAutoPlay, setVoiceAutoPlayState] = useState<boolean>(() => {
     const v = readPrefs().voiceAutoPlay;
-    return typeof v === 'boolean' ? v : false;
+    return typeof v === 'boolean' ? v : true;
   });
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     const t = readPrefs().theme;
